@@ -347,6 +347,7 @@ $("form").addEventListener("submit",async e=>{
     <button type="button" id="sideArt"><span class="nav-ico">🖼️</span><span>Gerar arte</span></button>
     <button type="button" id="sideIntegrations"><span class="nav-ico">🔗</span><span>Integrações</span></button>
     <button type="button" id="sideCatalog"><span class="nav-ico">🗂️</span><span>Catálogo</span></button>
+    <button type="button" id="sideCautelar"><span class="nav-ico">✓</span><span>Laudo cautelar</span></button>
   </nav>
   <div class="sidebar-footer"><button id="logoutBtn" class="secondary">Sair</button></div>
 </aside>
@@ -1431,6 +1432,41 @@ $("form").addEventListener("submit",async e=>{
   if(dash) dash.addEventListener('click',()=>{activate('sideDashboard');window.scrollTo({top:0,behavior:'smooth'});});
   bind('sideVehicle','openVehicleBtn'); bind('sideVehicles','myVehiclesBtn'); bind('sideArt','artBtn');
   bind('sideIntegrations','integrationsBtn'); bind('sideCatalog','catalogBtn');
+})();
+</script>
+<script>
+(function(){
+  const trigger=document.getElementById('sideCautelar');
+  if(!trigger)return;
+  let overlay=null, previousOverflow='';
+  window.closeCautelar=function(){
+    if(!overlay)return;
+    const frame=overlay.querySelector('iframe');
+    if(frame?.contentWindow?.canClose && !frame.contentWindow.canClose())return;
+    overlay.remove();overlay=null;
+    document.body.style.overflow=previousOverflow;
+    trigger.focus();
+  };
+  trigger.addEventListener('click',function(){
+    if(!window.zClient){alert('Entre no sistema para acessar o módulo cautelar.');return;}
+    if(overlay)return;
+    previousOverflow=document.body.style.overflow;
+    overlay=document.createElement('div');
+    overlay.id='cautelarOverlay';
+    overlay.setAttribute('role','dialog');
+    overlay.setAttribute('aria-modal','true');
+    overlay.setAttribute('aria-label','Módulo laudo cautelar');
+    overlay.style.cssText='position:fixed;inset:0;z-index:10000;background:#0b0b0d;display:flex;flex-direction:column;';
+    const frame=document.createElement('iframe');
+    frame.title='Zézones Consulting — Laudo cautelar';
+    frame.style.cssText='border:0;width:100%;height:100%;min-height:0;flex:1;';
+    frame.src='./cautelar/';
+    overlay.appendChild(frame);
+    document.body.appendChild(overlay);
+    document.body.style.overflow='hidden';
+    frame.addEventListener('load',()=>frame.focus(),{once:true});
+  });
+  document.addEventListener('keydown',e=>{if(overlay&&e.key==='Escape')window.closeCautelar();});
 })();
 </script>
 </body>
