@@ -18,6 +18,15 @@
 .body-toolbar{max-width:450px;margin:0 0 18px}.body-toolbar label{font-size:14px}.body-toolbar select{border-color:#565042}.angle-tabs{display:flex;gap:7px;justify-content:center;margin-bottom:6px}.angle-tabs button{font-size:12px;font-weight:700;padding:9px 10px;flex:1;min-height:42px}.angle-tabs button.selected{background:#292215;color:#f5cd91;border-color:var(--gold)}.mapbox .vehicle-3d{max-width:560px;width:100%;height:auto;margin:10px auto 0}.map-selection{color:#f2d2a6;font-size:13px;font-weight:bold;padding:9px 7px;background:#201c16;border:1px solid #413321;border-radius:7px;margin:0 0 9px}.mesh-part{cursor:pointer;outline:0}.mesh-part:hover polygon,.mesh-part:focus-visible polygon{stroke:#fce9bc;stroke-width:2.5}.mesh-part.selected polygon{stroke:#ffe09b;stroke-width:2.3}.report-3d{display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:center;align-items:center}.report-3d svg{width:100%;height:auto;max-width:440px;display:block;margin:auto}.report-3d small{display:block;font-size:10px;color:#555;margin-top:-4px}.preview .paint-print-map{max-width:none;width:100%;margin:10px auto}.preview .report-3d{margin:8px 0}.mapbox:has(.vehicle-3d){padding:13px 9px}.maplayout:has(.vehicle-3d){grid-template-columns:minmax(270px,1.25fr) minmax(180px,.85fr)}.legend i{border:1px solid #ffffff24}
 @media(max-width:760px){.maplayout:has(.vehicle-3d){grid-template-columns:1fr}.angle-tabs button{min-height:44px;font-size:12px}.map-selection{font-size:13px}.report-3d{grid-template-columns:1fr}.preview .report-3d svg{max-width:500px}}
 @media print{.preview .paint-print-map{max-width:none}.preview .report-3d{grid-template-columns:1fr 1fr!important;break-inside:avoid}.report-3d svg{max-height:64mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}.preview .legend{break-inside:avoid}}
+
+.studio-render{display:block;isolation:isolate;overflow:visible}
+.mapbox .studio-render{max-width:660px;margin:2px auto 0}
+.mapbox:has(.studio-render){background:radial-gradient(ellipse at 48% 38%,#252936 0%,#191b23 38%,#121217 78%);padding:13px 9px}
+.mesh-part .render-hit{cursor:pointer;stroke:transparent;stroke-width:2.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.mesh-part:hover .render-hit,.mesh-part:focus-visible .render-hit{stroke:#f0d6ac;stroke-width:1.6}
+.mesh-part.selected .render-hit{stroke:#f5d08c;stroke-width:2}
+.report-3d .render-hit{stroke:none!important}
+@media print{.report-3d .studio-render{max-width:100%;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -28,6 +37,12 @@
 <main class="shell" id="previewScreen" hidden><div class="preview-actions actions"><button id="editAgain">← Voltar à edição</button><button class="gold" id="print">Imprimir / salvar PDF</button></div><article class="preview" id="report"></article></main>
 </div>
 <main id="gate" class="shell"><section class="panel"><h2>Verificando acesso...</h2><p id="gateMessage">Aguarde a confirmação do login.</p><p style="margin-top:14px"><a href="../" style="color:#d9b77d">Voltar ao login</a></p></section></main>
+<script src="./render-hatch.js"></script>
+<script src="./render-sedan.js"></script>
+<script src="./render-suv.js"></script>
+<script src="./render-double.js"></script>
+<script src="./render-single.js"></script>
+<script src="./render-coupe.js"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -76,80 +91,22 @@ const getBodyType=()=>BODY_GEOMETRY[current?.payload.fields.body_type]?current.p
 const paintParts=()=>{const type=getBodyType(),g=BODY_GEOMETRY[type];return parts.filter(([id])=>!g.two||!['doorRL','doorRR'].includes(id)).map(([id,label])=>[id,g.two&&id==='doorFL'?'Porta esquerda':g.two&&id==='doorFR'?'Porta direita':g.truck&&id==='trunk'?'Tampa da caçamba':g.truck&&id==='quarterL'?'Lateral da caçamba esquerda':g.truck&&id==='quarterR'?'Lateral da caçamba direita':label]).concat(g.truck?[['bed','Caçamba (superfície interna)']]:[])};
 const paintLabelsAll=[...new Set([...parts.map(p=>p[1]),'Porta esquerda','Porta direita','Tampa da caçamba','Lateral da caçamba esquerda','Lateral da caçamba direita','Caçamba (superfície interna)'])];
 const meshColors={'Não avaliado':'#697382','Original':'#2b8a65','Repintura':'#cb9a3d','Reparo':'#bb525b','Substituída':'#547ebf','Sem acesso':'#80818a','Não se aplica':'#666972'};
-function tint(hex,amount){const x=hex.replace('#','');return '#'+[0,2,4].map(i=>{const n=parseInt(x.slice(i,i+2),16);return Math.round(amount>=0?n+(255-n)*amount:n*(1+amount)).toString(16).padStart(2,'0')}).join('')}
+// Studio-rendered, original generic meshes. Each visible panel is traced from
+// the object-ID pass of the SAME render, so clicks and status colors match the body.
+const VEHICLE_RENDERS={Hatch:RENDER_HATCH,'Sedã':RENDER_SEDAN,SUV:RENDER_SUV,'Picape cabine dupla (4 portas)':RENDER_DOUBLE,'Picape cabine simples (2 portas)':RENDER_SINGLE,'Coupé':RENDER_COUPE};
+const renderTints={'Não avaliado':[.78,.83,.89],'Original':[.32,.79,.61],'Repintura':[.98,.76,.36],'Reparo':[.93,.37,.43],'Substituída':[.40,.63,.96],'Sem acesso':[.65,.66,.70],'Não se aplica':[.52,.55,.60]};
 function vehicleMesh(view='left',interactive=true){
- const g=BODY_GEOMETRY[getBodyType()],{L,A,B,C,D,Z,H,W,r,wheelBack,doorEnd,split}=g, frontWheel=.79,near=view==='left'?-1:1,opposite=-near;
- const low=r*.96, nose=H-.15, tail=H-.08, belt=H-.025, roofW=W*.70, windowW=W*.82;
- const idprefix=(interactive?'i':'p')+(view==='left'?'l':'r'), labels=Object.fromEntries(paintParts());
- const raw=([x,y,z])=>{if(view==='right'){x=L-x;y=-y}return [x*.94-y*.67,-x*.34-y*.62-z*1.1]};
- const bounds=[];for(const side of [-1,1]){const y=side*W;for(const x of [0,L])for(const z of [low*.90,H])bounds.push(raw([x,y,z]));for(const x of [B,C])bounds.push(raw([x,side*roofW,Z]));for(const x of [frontWheel,wheelBack]){bounds.push(raw([x,side*(W+.05),0]));bounds.push(raw([x-r,side*(W+.05),r]));bounds.push(raw([x+r,side*(W+.05),r]))}bounds.push(raw([A+.04,side*(W+.24),belt+.10]))}
- const mnX=Math.min(...bounds.map(q=>q[0])),mxX=Math.max(...bounds.map(q=>q[0])),mnY=Math.min(...bounds.map(q=>q[1])),mxY=Math.max(...bounds.map(q=>q[1]));
- const scale=Math.min(490/(mxX-mnX),270/(mxY-mnY)),project=p=>{let [x,y]=raw(p);return [((x-mnX)*scale+(520-(mxX-mnX)*scale)/2).toFixed(2),((y-mnY)*scale+(310-(mxY-mnY)*scale)/2).toFixed(2)]};
- const pts=points=>points.map(p=>project(p).join(',')).join(' ');
- let shapes='',defs='',n=0;
- const polygon=(points,fill,stroke='#202630',sw=1,extra='')=>'<polygon points="'+pts(points)+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+sw+'" stroke-linejoin="round" '+extra+'/>';
- const line=(points,color='#a5b2c1',sw=1,extra='')=>'<polyline points="'+pts(points)+'" fill="none" stroke="'+color+'" stroke-width="'+sw+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>';
- const face=(part,points,shade=0)=>{if(!labels[part])return '';const status=getPaint(part).status,base=meshColors[status]||meshColors['Não avaliado'],grad=idprefix+'g'+n++,selected=interactive&&activePart===part,fill='url(#'+grad+')';defs+='<linearGradient id="'+grad+'" x1="0" y1="0" x2=".85" y2="1"><stop offset="0%" stop-color="'+tint(base,Math.min(.72,shade+.28))+'"/><stop offset="55%" stop-color="'+tint(base,shade)+'"/><stop offset="100%" stop-color="'+tint(base,Math.max(-.72,shade-.25))+'"/></linearGradient>';return '<g class="mesh-part '+(selected?'selected':'')+'" data-part="'+part+'" data-status="'+esc(status)+'" '+(interactive?'tabindex="0" role="button" aria-label="'+esc(labels[part]+' — '+status)+'"':'')+'><title>'+esc(labels[part]+' — '+status)+'</title>'+polygon(points,fill,selected?'#ffe09b':'#242b31',selected?2.7:1.15)+'</g>'};
- const glass=(points,shade=0)=>polygon(points,'url(#'+idprefix+'glass'+(shade?'2':'')+')','#182731',1.35);
- const wheel=(x,side)=>{let y=side*(W+.015);const oval=(radius,cy,z)=>Array.from({length:36},(_,i)=>{let a=2*Math.PI*i/36;return [x+radius*Math.cos(a),cy,z+radius*Math.sin(a)]});return polygon(oval(r,y-side*.07,r),'#11151a','#12151b',1.5)+polygon(oval(r*.99,y,r),'#262b33','#0d1115',2)+polygon(oval(r*.68,y+side*.018,r),'#85929e','#15191f',1.4)+polygon(oval(r*.49,y+side*.025,r),'#343f49','#b1bac4',1)+[0,1,2,3,4,5].map(j=>{const a=(Math.PI/3)*j;return line([[x+Math.cos(a)*r*.14,y+side*.029,r+Math.sin(a)*r*.14],[x+Math.cos(a)*r*.61,y+side*.029,r+Math.sin(a)*r*.61]],'#c2cad3',2.7)}).join('')+polygon(oval(r*.14,y+side*.034,r),'#a7b0bb','#222a32',.9)};
- const sideZ=x=>{const rc=x< L/2?frontWheel:wheelBack,rr=r+.038,d=x-rc;return Math.abs(d)<rr?Math.max(low,r+Math.sqrt(Math.max(0,rr*rr-d*d))):low};
- const sideTop=x=>x<=A?nose+(H-nose)*(x-.16)/(A-.16):x>=D?tail+(belt-tail)*(L-x)/(L-D):belt;
- function sidePanel(part,a,b,y,shade){if(b-a<.035)return '';const count=60,array=[[a,y,sideTop(a)],[b,y,sideTop(b)]];for(let j=count;j>=0;j--){const x=a+(b-a)*j/count;array.push([x,y,sideZ(x)])}return face(part,array,shade)}
- function bodySide(side){const suf=side<0?'L':'R',y=side*W,shade=side===near?-.08:-.32,endF=.22,starts=A-.02,finish=doorEnd,doorMid=g.two?finish:split,partsSide=[['front',.07,endF],['fender'+suf,endF,starts],['doorF'+suf,starts,doorMid],...(g.two?[]:[['doorR'+suf,doorMid,finish]]),['quarter'+suf,finish,L-.21],['rear',L-.21,L-.07]];
- let out=partsSide.map(([part,a,b])=>sidePanel(part,a,b,y,shade)).join('');
- const sill=(part,a,b)=>{let x1=Math.max(A,a),x2=Math.min(D,b);if(x2-x1<.015)return '';return face(part,[[x1,y,sideTop(x1)],[x2,y,sideTop(x2)],[x2,side*windowW,belt+.04],[x1,side*windowW,belt+.04]],shade+.11)};
- out+=partsSide.map(([part,a,b])=>sill(part,a,b)).join('');
- // Rebaixo lateral e linha de cintura: traços sem bloquear seleção de peças.
- out+=line([[.28,y,H-.18],[A,y,belt-.13],[finish,y,belt-.13],[L-.3,y,tail-.13]],tint('#8998a8',side===near?-.15:-.40),.8,'pointer-events="none"');
- // Pilares e área envidraçada, afunilando de forma diferente por carroceria.
- const x1=A+.10, x2=B+.05, x3=C-.045, x4=D-.075, top=Z-.06, base=belt+.035, yw=side*windowW, yr=side*roofW;
- out+=face('roof',[[A,y,belt],[B,yr,Z],[B+.09,yr,top],[x1,yw,base]],side===near?-.07:-.28);
- out+=face('roof',[[B,yr,Z],[C,yr,Z],[C,yr,top],[B,yr,top]],side===near?.06:-.15);
- out+=face(g.truck?'roof':'quarter'+suf,[[C,yr,Z],[D,y,belt],[x4,yw,base],[x3,yr,top]],shade);
- 
- const winStart=[x1,yw,base],winEnd=[x4,yw,base],winTopStart=[x2,yr,top],winTopEnd=[x3,yr,top];
- out+=glass([winStart,winTopStart,winTopEnd,winEnd],side===near);
- if(!g.two){const cut=Math.min(x3-.07,Math.max(x2+.08,split)),cutBase=Math.min(x4-.06,Math.max(x1+.12,split));out+=polygon([[cut-.026,yr,top],[cut+.026,yr,top],[cutBase+.034,yw,base],[cutBase-.034,yw,base]],'#202933','#121a21',.6,'pointer-events="none"')}
- // Maçanetas, abaixo do vidro, e retrovisor em perspectiva.
- const handles=[g.two?A+(finish-A)*.75:A+(doorMid-A)*.76,...(g.two?[]:[doorMid+(finish-doorMid)*.72])];out+=handles.map(x=>line([[x-.085,y,belt-.085],[x+.085,y,belt-.085]],'#d1d6db',2,'pointer-events="none"')).join('');
- const mx=A+.13;out+=polygon([[mx-.02,y,belt+.02],[mx-.08,y+side*.24,belt+.11],[mx+.18,y+side*.24,belt+.10],[mx+.23,y,belt+.03]],'#3e4852','#171d25',1,'pointer-events="none"');
- if(g.truck){out+=face('quarter'+suf,[[D,y,belt],[L-.18,y,tail],[L-.18,side*(W-.14),tail+.015],[D,side*(W-.14),belt+.012]],shade+.08)}
- return out}
- function frontFace(){const y=W*.96,x=.07,zTop=nose;let out=face('front',[[x,-y,zTop],[x,y,zTop],[x,y,low],[x,-y,low]],-.16);
- out+=polygon([[x-.015,-y*.36,zTop-.15],[x-.015,y*.36,zTop-.15],[x-.015,y*.30,low+.075],[x-.015,-y*.30,low+.075]],'#182029','#0d141b',1.1,'pointer-events="none"');for(let v=1;v<=3;v++){let z=low+.09+(zTop-.20-low)*v/4;out+=line([[x-.02,-y*.28,z],[x-.02,y*.28,z]],'#818f9b',.9,'pointer-events="none"')}
- for(const side of [-1,1])out+=polygon([[x-.014,side*y*.44,zTop-.07],[x-.012,side*y*.89,zTop-.035],[x-.015,side*y*.91,zTop-.15],[x-.013,side*y*.46,zTop-.16]],'url(#'+idprefix+'lamp)','#25333e',1.1,'pointer-events="none"');
- return out}
- function rearFace(){const y=W*.96,x=L-.07,upper=tail;let out=face('trunk',[[x,-y,upper],[x,y,upper],[x,y,upper-.27],[x,-y,upper-.27]],-.12)+face('rear',[[x,-y,upper-.27],[x,y,upper-.27],[x,y,low],[x,-y,low]],-.24);
- for(const side of [-1,1])out+=polygon([[x+.012,side*y*.49,upper-.045],[x+.012,side*y*.94,upper-.035],[x+.012,side*y*.94,upper-.17],[x+.012,side*y*.49,upper-.16]],'#b62e3d','#671b26',1,'pointer-events="none"');out+=polygon([[x+.016,-y*.25,upper-.18],[x+.016,y*.25,upper-.18],[x+.016,y*.25,upper-.27],[x+.016,-y*.25,upper-.27]],'#1f2933','#13202b',.9,'pointer-events="none"');return out}
- // Top surfaces are shaded; the two opposing views expose left and right body panels.
- // The shadow and far-side running gear are drawn behind the body.
- const shadow=[[.08,-W*.9,0],[.26,-W*1.08,0],[L-.26,-W*1.08,0],[L-.08,-W*.9,0],[L-.08,W*.9,0],[L-.26,W*1.08,0],[.26,W*1.08,0],[.08,W*.9,0]];
- shapes+=polygon(shadow,'#171e26','none',0,'opacity=".16" filter="url(#'+idprefix+'blur)" pointer-events="none"');
- shapes+=wheel(frontWheel,opposite)+wheel(wheelBack,opposite);
- shapes+=bodySide(opposite);
- shapes+=wheel(frontWheel,near)+wheel(wheelBack,near);
- // hood and fender top strips, creating beveled shoulders across the body.
- shapes+=face('hood',[[.13,-W*.78,nose+.012],[.13,W*.78,nose+.012],[A,W*.80,H+.018],[A,-W*.80,H+.018]],.19);
- for(const side of [-1,1]){const suff=side<0?'L':'R';shapes+=face('fender'+suff,[[.20,side*W*.78,nose+.012],[.20,side*W,nose],[A,side*W,belt],[A,side*W*.80,H+.018]],side===near?.10:-.04)}
- shapes+=glass([[A,-W*.80,H+.018],[A,W*.80,H+.018],[B,roofW,Z],[B,-roofW,Z]],false);
- shapes+=face('roof',[[B,-roofW,Z],[B,roofW,Z],[C,roofW,Z-.008],[C,-roofW,Z-.008]],.28);
- if(g.truck){
- shapes+=glass([[C,-roofW,Z-.008],[C,roofW,Z-.008],[D,W*.80,H+.015],[D,-W*.80,H+.015]],true);
- const a=D+.055,b=L-.17,inW=W-.15,floor=H-.26;
- shapes+=face('bed',[[a,-inW,floor],[a,inW,floor],[b,inW,floor],[b,-inW,floor]],-.30);
- shapes+=polygon([[a,-inW,floor],[a,inW,floor],[a,inW,belt],[a,-inW,belt]],'#343b43','#21282d',1,'pointer-events="none"');
- const s=opposite;shapes+=face('quarter'+(s<0?'L':'R'),[[a,s*inW,floor],[b,s*inW,floor],[b,s*W,tail],[a,s*W,belt]],.02);
- for(let j=1;j<=7;j++){const y=-inW+2*inW*j/8;shapes+=line([[a+.07,y,floor+.004],[b-.07,y,floor+.004]],'#151f25',.75,'opacity=".55" pointer-events="none"')}
- shapes+=face('trunk',[[b,-inW,floor],[b,inW,floor],[L-.08,W*.96,tail],[L-.08,-W*.96,tail]],.05);
- }else{
- shapes+=glass([[C,-roofW,Z-.008],[C,roofW,Z-.008],[D,W*.80,tail+.01],[D,-W*.80,tail+.01]],true);
- shapes+=face('trunk',[[D,-W*.80,tail+.01],[D,W*.80,tail+.01],[L-.09,W*.93,tail],[L-.09,-W*.93,tail]],.20);
- }
- shapes+=bodySide(near);
- if(view==='left')shapes+=frontFace();else shapes+=rearFace();
- // One unified model is generated twice: front/esquerda e traseira/direita.
- defs+='<filter id="'+idprefix+'blur" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="3.5"/></filter><linearGradient id="'+idprefix+'glass" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#adc6d6"/><stop offset=".45" stop-color="#566e82"/><stop offset="1" stop-color="#263b4e"/></linearGradient><linearGradient id="'+idprefix+'glass2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7996ad"/><stop offset=".5" stop-color="#3a5267"/><stop offset="1" stop-color="#162836"/></linearGradient><linearGradient id="'+idprefix+'lamp" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4fcff"/><stop offset=".65" stop-color="#a5c1d3"/><stop offset="1" stop-color="#4a6070"/></linearGradient>';
- return '<svg viewBox="0 0 520 310" xmlns="http://www.w3.org/2000/svg" class="vehicle-3d" role="'+(interactive?'group':'img')+'" aria-label="'+esc(getBodyType()+' — '+(view==='left'?'frente e lateral esquerda':'traseira e lateral direita'))+'"><defs>'+defs+'</defs>'+shapes+'</svg>'
+ const body=getBodyType(),asset=VEHICLE_RENDERS[body][view],labels=Object.fromEntries(paintParts()),prefix='vr-'+(interactive?'interactive':'report')+'-'+view;
+ let defs='<image id="'+prefix+'-photo" href="'+asset.image+'" width="900" height="570" preserveAspectRatio="none"/><radialGradient id="'+prefix+'-shadow"><stop offset="0" stop-color="#000" stop-opacity=".48"/><stop offset=".62" stop-color="#000" stop-opacity=".18"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>';
+ let pieces='';
+ Object.entries(renderTints).forEach(([status,c],i)=>{defs+='<filter id="'+prefix+'-tone'+i+'" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%"><feColorMatrix type="matrix" values="'+c[0]+' 0 0 0 0  0 '+c[1]+' 0 0 0  0 0 '+c[2]+' 0 0  0 0 0 1 0"/></filter>'});
+ Object.entries(asset.parts).forEach(([part,d])=>{
+  if(!labels[part])return;
+  const status=getPaint(part).status,idx=Math.max(0,Object.keys(renderTints).indexOf(status)),id=prefix+'-clip-'+part,selected=interactive&&activePart===part;
+  defs+='<clipPath id="'+id+'"><path d="'+d+'" fill-rule="evenodd" clip-rule="evenodd"/></clipPath>';
+  pieces+='<g class="mesh-part '+(selected?'selected':'')+'" data-part="'+part+'" data-status="'+esc(status)+'" '+(interactive?'tabindex="0" role="button" aria-label="'+esc(labels[part]+' — '+status)+'"':'')+'><title>'+esc(labels[part]+' — '+status)+'</title><g clip-path="url(#'+id+')" pointer-events="none"><use href="#'+prefix+'-photo" filter="url(#'+prefix+'-tone'+idx+')"/></g><path class="render-hit" d="'+d+'" fill="transparent" fill-rule="evenodd" stroke="transparent" stroke-width="2.4"/></g>';
+ });
+ return '<svg viewBox="25 32 850 505" xmlns="http://www.w3.org/2000/svg" class="vehicle-3d studio-render" role="'+(interactive?'group':'img')+'" aria-label="'+esc(body+' — '+(view==='left'?'frente e lateral esquerda':'traseira e lateral direita'))+'"><defs>'+defs+'</defs><ellipse cx="450" cy="424" rx="355" ry="74" transform="rotate(-10 450 424)" fill="url(#'+prefix+'-shadow)" pointer-events="none"/><use href="#'+prefix+'-photo" pointer-events="none"/>'+pieces+'</svg>';
 }
 function mapSvg(interactive=true){if(!interactive)return '<div class="report-3d"><div>'+vehicleMesh('left',false)+'<small>Frente e lateral esquerda</small></div><div>'+vehicleMesh('right',false)+'<small>Traseira e lateral direita</small></div></div>';return '<div class="angle-tabs" role="group" aria-label="Ângulo da carroceria"><button type="button" data-angle="left" aria-pressed="'+(activeView==='left')+'" class="'+(activeView==='left'?'selected':'')+'">Frente / esquerda</button><button type="button" data-angle="right" aria-pressed="'+(activeView==='right')+'" class="'+(activeView==='right'?'selected':'')+'">Traseira / direita</button></div>'+vehicleMesh(activeView,true)+'<div class="map-selection">'+esc((paintParts().find(p=>p[0]===activePart)||['',''])[1])+' · '+esc(getPaint(activePart).status)+'</div>'}
 
