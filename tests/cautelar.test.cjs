@@ -37,4 +37,20 @@ assert.equal(elements.report.innerHTML.includes('PRÉVIA · NÃO EMITIDO'),true)
 assert.equal(elements.report.innerHTML.includes('285'),true);
 assert.equal(elements.report.innerHTML.includes('&lt;script&gt;'),true);
 assert.equal(elements.report.innerHTML.includes('SUV fictício'),true);
-(async()=>{assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive map state, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+assert.equal(result('BODY_TYPES.length'),6);
+for (const type of result('BODY_TYPES')) {
+  result('current.payload.fields.body_type='+JSON.stringify(type));
+  const applicable=result('paintParts().map(x=>x[0])');
+  const html=result("vehicleMesh('left',false)+vehicleMesh('right',false)");
+  assert.ok(!/NaN|undefined/.test(html));
+  for (const id of applicable) assert.ok(html.includes('data-part="'+id+'"'),type+': '+id);
+  if (type.includes('2 portas')||type==='Coupé') assert.ok(!html.includes('data-part="doorRL"')&&!html.includes('data-part="doorRR"'));
+  if(type.startsWith('Picape')) assert.ok(applicable.includes('bed'));
+}
+result("current.payload.fields.body_type='Picape cabine simples (2 portas)'");
+result('renderReport()');
+assert.ok(elements.report.innerHTML.includes('Tampa da caçamba'));
+assert.ok(elements.report.innerHTML.includes('Frente e lateral esquerda'));
+assert.ok(elements.report.innerHTML.includes('Traseira e lateral direita'));
+result("current.payload.fields.body_type='Sedã'");
+(async()=>{assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
