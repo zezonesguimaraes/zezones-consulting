@@ -9,6 +9,14 @@ A integração acrescenta apenas um botão ao menu já existente em `login/index
 - As consultas de histórico são preenchidas manualmente; nenhuma API externa é acionada.
 - Não há emissão de laudo definitivo, assinatura eletrônica nem QR de autenticidade nesta versão.
 
+## Revisão após segundo laudo de referência
+- Resumo técnico por categoria (sem apontamento, apontamento, pendente/inacessível, não aplicável) e capa com fotos de apresentação do veículo.
+- 35 pontos estruturais em mapa esquemático interativo, além dos registros de pintura e revestimentos (PPF, envelopamento etc.).
+- Fotos por categoria e campos adicionais de evidência, respeitando o limite temporário de 7 MB para imagens comprimidas.
+- Conferência eletrônica manual das placas dianteira e traseira com fonte, data e justificativa. Não há integração VIO/Senatran ou validação automática.
+- A conclusão provisória deve ser coerente com os apontamentos, restrições e resultados inconclusivos registrados. Seu modelo de critérios técnico definitivo continua pendente de aprovação.
+- Teste de regressão de lógica: `node tests/cautelar.test.cjs`. O teste não substitui a validação visual em navegador/iPhone.
+
 ## Banco (proposto, ainda não ativado)
 `database/laudos_cautelares_v1.sql` cria uma tabela independente, com RLS por proprietário. Não altera tabelas atuais. Valide as políticas com duas contas distintas em um ambiente controlado antes de aplicar à produção. A importação lê somente veículos associados à conta autenticada.
 
