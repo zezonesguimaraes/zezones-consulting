@@ -3,6 +3,7 @@ const source=fs.readFileSync(require('node:path').join(__dirname,'../login/caute
 const script=source.match(/<script>([\s\S]*?)<\/script>/)[1];
 let elements={};const el=id=>elements[id]??=( {id,innerHTML:'',textContent:'',hidden:false,value:'',style:{},querySelectorAll:()=>[],querySelector:()=>({}),addEventListener(){}} );
 const context=vm.createContext({document:{getElementById:el,querySelectorAll:()=>[]},location:{search:'?demo=1'},URLSearchParams,window:{addEventListener(){},scrollTo(){},print(){}},crypto:require('node:crypto').webcrypto,structuredClone,Intl,Date,confirm:()=>true,console});
+for(const name of ['hatch','sedan','suv','double','single','coupe'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../login/cautelar/render-'+name+'.js'),'utf8'),context);
 vm.runInContext(script,context);
 const result=code=>vm.runInContext(code,context);
 assert.equal(result('steps.length'),7);
@@ -42,7 +43,8 @@ for (const type of result('BODY_TYPES')) {
   result('current.payload.fields.body_type='+JSON.stringify(type));
   const applicable=result('paintParts().map(x=>x[0])');
   const html=result("vehicleMesh('left',false)+vehicleMesh('right',false)");
-  assert.ok(!/NaN|undefined/.test(html));
+  assert.ok(!/NaN|undefined/.test(html.replace(/href="data:[^"]+"/g,'')));
+  assert.ok(html.includes('data:image/webp;base64,')&&html.includes('clipPath')&&html.includes('feColorMatrix'));
   for (const id of applicable) assert.ok(html.includes('data-part="'+id+'"'),type+': '+id);
   if (type.includes('2 portas')||type==='Coupé') assert.ok(!html.includes('data-part="doorRL"')&&!html.includes('data-part="doorRR"'));
   if(type.startsWith('Picape')) assert.ok(applicable.includes('bed'));
