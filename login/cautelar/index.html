@@ -37,7 +37,7 @@
 <main class="shell" id="previewScreen" hidden><div class="preview-actions actions"><button id="editAgain">← Voltar à edição</button><button class="gold" id="print">Imprimir / salvar PDF</button></div><article class="preview" id="report"></article></main>
 </div>
 <main id="gate" class="shell"><section class="panel"><h2>Verificando acesso...</h2><p id="gateMessage">Aguarde a confirmação do login.</p><p style="margin-top:14px"><a href="../" style="color:#d9b77d">Voltar ao login</a></p></section></main>
-<script src="./render-hatch.js"></script>
+<script src="./render-hatch.js?v=2"></script>
 <script src="./render-sedan.js"></script>
 <script src="./render-suv.js"></script>
 <script src="./render-double.js"></script>
@@ -92,7 +92,7 @@ const paintParts=()=>{const type=getBodyType(),g=BODY_GEOMETRY[type];return part
 const paintLabelsAll=[...new Set([...parts.map(p=>p[1]),'Porta esquerda','Porta direita','Tampa da caçamba','Lateral da caçamba esquerda','Lateral da caçamba direita','Caçamba (superfície interna)'])];
 const meshColors={'Não avaliado':'#697382','Original':'#2b8a65','Repintura':'#cb9a3d','Reparo':'#bb525b','Substituída':'#547ebf','Sem acesso':'#80818a','Não se aplica':'#666972'};
 // Studio-rendered, original generic meshes. Each visible panel is traced from
-// the object-ID pass of the SAME render, so clicks and status colors match the body.
+// the original object-ID passes or manually traced CGI panel boundaries.
 const VEHICLE_RENDERS={Hatch:RENDER_HATCH,'Sedã':RENDER_SEDAN,SUV:RENDER_SUV,'Picape cabine dupla (4 portas)':RENDER_DOUBLE,'Picape cabine simples (2 portas)':RENDER_SINGLE,'Coupé':RENDER_COUPE};
 const renderTints={'Não avaliado':[.78,.83,.89],'Original':[.32,.79,.61],'Repintura':[.98,.76,.36],'Reparo':[.93,.37,.43],'Substituída':[.40,.63,.96],'Sem acesso':[.65,.66,.70],'Não se aplica':[.52,.55,.60]};
 function vehicleMesh(view='left',interactive=true){
