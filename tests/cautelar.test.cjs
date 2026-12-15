@@ -108,7 +108,33 @@ assert.ok(elements.report.innerHTML.includes('Tampa da caçamba'));
 assert.ok(elements.report.innerHTML.includes('Frente e lateral esquerda'));
 assert.ok(elements.report.innerHTML.includes('Traseira e lateral direita'));
 result("current.payload.fields.body_type='Sedã'");
-(async()=>{assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result("getPhotoNote(records[0].payload,'Frontal')"),'Observação persistida no rascunho');assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+// A vehicle folder is scoped by the immutable stock ID, not a plate or name.
+const folderEls={};
+const folderEl=id=>folderEls[id]??=({id,innerHTML:'',textContent:'',hidden:false,value:'',style:{},querySelectorAll:()=>[],querySelector:()=>({}),addEventListener(){}});
+const folderCtx=vm.createContext({document:{getElementById:folderEl,querySelectorAll:()=>[]},location:{search:'?demo=1&pasta=1'},URLSearchParams,window:{addEventListener(){},scrollTo(){},print(){}},crypto:require('node:crypto').webcrypto,structuredClone,Intl,Date,confirm:()=>true,console});
+for(const name of ['hatch','sedan','suv','double','single','coupe'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../login/cautelar/render-'+name+'.js'),'utf8'),folderCtx);
+for(const name of ['car','double','single'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../login/cautelar/structure-'+name+'.js'),'utf8'),folderCtx);
+vm.runInContext(script,folderCtx);
+const folderResult=code=>vm.runInContext(code,folderCtx);
+assert.equal(folderResult('scopedRecords().length'),1);
+assert.equal(folderEls.total.textContent,1);
+assert.ok(folderEls.list.innerHTML.includes('Toyota Hilux')&&!folderEls.list.innerHTML.includes('Outro exemplo'));
+folderResult("openRecord(records.find(r=>linkedVehicleId(r)==='demo-other'))");
+assert.equal(folderResult('current'),null);
+folderResult('startNewRecord()');
+assert.equal(folderResult('current.payload.vehicle_id'),'demo-vehicle');
+assert.equal(folderResult('current.payload.fields.marca'),'Toyota');
+assert.equal(folderResult("(()=>{const p=fresh();p.fields.marca='Marca registrada';importStockVehicle(p,vehicles[0],true);return p.fields.marca})()"),'Marca registrada');
+assert.ok(folderEls.stepContent.innerHTML.includes('Laudo vinculado à pasta privada')&&!folderEls.stepContent.innerHTML.includes('id="importVehicle"'));
+folderResult("current.payload.fields.placa='ALTERADA';renderReport()");
+assert.ok(!folderEls.report.innerHTML.includes('demo-vehicle'));
+const dashboardSource=fs.readFileSync(require('node:path').join(__dirname,'../login/index.html'),'utf8');
+assert.ok(dashboardSource.includes('detailPrivateReports')&&dashboardSource.includes('privateReportBtn')&&dashboardSource.includes("String(v.user_id)===String(user.id)"));
+const publicMarkup=dashboardSource.split('<div id="publicPage"')[1].split('<script>')[0];
+assert.ok(!publicMarkup.includes('detailPrivateReports')&&!publicMarkup.includes('privateReportBtn'));
+(async()=>{assert.equal(await folderResult("saveRecord('prévia')"),true);assert.equal(folderResult('scopedRecords().length'),2);folderResult("current.payload.vehicle_id='demo-other'");assert.equal(await folderResult("saveRecord()"),false);assert.equal(folderResult('scopedRecords().length'),2);
+assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result("getPhotoNote(records[0].payload,'Frontal')"),'Observação persistida no rascunho');assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
 
