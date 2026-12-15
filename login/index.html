@@ -148,6 +148,8 @@ function readConfig(){
  if(um) url=um[1];
  if(km) key=km[1];
  if(raw.startsWith("sb_publishable_")) key=raw.split(/\s+/)[0];
+ // Fallback exclusivo da prévia do PR #3; chave pública já utilizada pelo catálogo.
+ if(!key && location.hostname==="deploy-preview-3--gleeful-peony-fe3281.netlify.app" && url==="https://lutsmfywwosgdgerqdwt.supabase.co") key="sb_publishable_hSr74EjhekAqzrwALv96ZQ_q_T3c3hh";
  return {url,key};
 }
 $("form").addEventListener("submit",async e=>{
