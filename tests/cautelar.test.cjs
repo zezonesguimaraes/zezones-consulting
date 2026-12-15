@@ -28,7 +28,7 @@ assert.equal(result("cautionFlags().length"),2);
 assert.ok(result("structureSvg().includes('data-index=\"34\"')"));
 assert.ok(result("plateReport().includes('Validação indisponível')"));
 assert.ok(result("plateForm().includes('plateSource')"));
-result('renderReport()');
+result('reportPreset(false);renderReport()');
 assert.ok(elements.report.innerHTML.includes('Resumo técnico'));
 assert.ok(elements.report.innerHTML.includes('Mapa estrutural'));
 assert.ok(elements.report.innerHTML.includes('Validação indisponível'));
@@ -38,6 +38,24 @@ assert.equal(elements.report.innerHTML.includes('PRÉVIA · NÃO EMITIDO'),true)
 assert.equal(elements.report.innerHTML.includes('285'),true);
 assert.equal(elements.report.innerHTML.includes('&lt;script&gt;'),true);
 assert.equal(elements.report.innerHTML.includes('SUV fictício'),true);
+
+// Customer export must suppress unrecorded rows and personal data without modifying the record.
+result("const originalCustomerRecord=structuredClone(current);current.payload.fields.cliente='CLIENTE TESTE SIGILOSO';current.payload.fields.renavam='12345678901';current.payload.notes='CLIENTE TESTE SIGILOSO / CPF 123.456.789-00 / RENAVAM 12345678901';current.payload.checks['estrutura dianteira|Painel frontal']={status:'Sem acesso',note:'Limitação registrada'};current.payload.checks['vidros|Para-brisa']={status:'Não avaliado',note:'Observação preenchida'};current.payload.painting.roof={status:'Não avaliado',microns:'0',note:'Medição registrada'};current.payload.photos['Frente 45° direita']='data:image/jpeg;base64,AAAA';current.payload.photos['Frontal']='data:image/jpeg;base64,BBBB';const privateSnapshot=JSON.stringify(current);reportPreset(true);reportOptions.excludedPhotos.add('Frente 45° direita');renderReport()");
+let customerHtml=elements.report.innerHTML;
+assert.ok(!customerHtml.includes('CLIENTE TESTE SIGILOSO')&&!customerHtml.includes('12345678901')&&!customerHtml.includes('123.456.789-00'));
+assert.ok(!customerHtml.includes('<td>Renavam</td>')&&!customerHtml.includes('Cliente / solicitante'));
+assert.ok(!customerHtml.includes('Roubo / furto')&&!customerHtml.includes('Lateral traseira direita'));
+assert.ok(!customerHtml.includes('data-index="34"')&&!customerHtml.includes('data-part="quarterR"'));
+assert.ok(customerHtml.includes('Painel frontal')&&customerHtml.includes('Sem acesso')&&customerHtml.includes('Limitação registrada'));
+assert.ok(customerHtml.includes('Para-brisa')&&customerHtml.includes('Observação preenchida'));
+assert.ok(customerHtml.includes('Medição registrada')&&customerHtml.includes('<td>0</td>'));
+assert.ok(customerHtml.includes('itens não preenchidos foram omitidos')&&customerHtml.includes('Pendente / inacessível'));
+assert.ok(!customerHtml.includes('data:image/jpeg;base64,AAAA')&&customerHtml.includes('data:image/jpeg;base64,BBBB'));
+assert.equal(result('JSON.stringify(current)===privateSnapshot'),true);
+result('reportPreset(false);renderReport()');
+assert.ok(elements.report.innerHTML.includes('CLIENTE TESTE SIGILOSO')&&elements.report.innerHTML.includes('12345678901')&&elements.report.innerHTML.includes('Roubo / furto'));
+assert.equal(result('JSON.stringify(current)===privateSnapshot'),true);
+result('current=originalCustomerRecord;reportOptions=customerReportDefaults();reportPreset(false)');
 assert.equal(result('BODY_TYPES.length'),6);
 for (const type of result('BODY_TYPES')) {
   result('current.payload.fields.body_type='+JSON.stringify(type));
@@ -56,3 +74,4 @@ assert.ok(elements.report.innerHTML.includes('Frente e lateral esquerda'));
 assert.ok(elements.report.innerHTML.includes('Traseira e lateral direita'));
 result("current.payload.fields.body_type='Sedã'");
 (async()=>{assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+
