@@ -56,6 +56,23 @@ result('reportPreset(false);renderReport()');
 assert.ok(elements.report.innerHTML.includes('CLIENTE TESTE SIGILOSO')&&elements.report.innerHTML.includes('12345678901')&&elements.report.innerHTML.includes('Roubo / furto'));
 assert.equal(result('JSON.stringify(current)===privateSnapshot'),true);
 result('current=originalCustomerRecord;reportOptions=customerReportDefaults();reportPreset(false)');
+// Individual photo notes: old records, input markup, report and privacy.
+result("delete current.payload.photoNotes;current.payload.photos.Frontal='data:image/jpeg;base64,CCCC';current.payload.photos.Traseira='data:image/jpeg;base64,DDDD';current.payload.fields.cliente='CLIENTE SIGILOSO';setPhotoNote('Frontal','Risco superficial <teste> CPF 123.456.789-00 CLIENTE SIGILOSO');setPhotoNote('Traseira','Observação exclusiva traseira');setPhotoNote('Capô','Não anexada');photoFilter='Todas';renderPhotos()");
+assert.ok(elements.photos.innerHTML.includes('Observação da foto (opcional)')&&elements.photos.innerHTML.includes('Risco superficial &lt;teste&gt;'));
+assert.equal(result("getPhotoNote(current.payload,'Capô')"),'');
+result("reportPreset(true);renderReport()");
+assert.ok(elements.report.innerHTML.includes('Risco superficial &lt;teste&gt;')&&elements.report.innerHTML.includes('Observação exclusiva traseira'));
+assert.ok(!elements.report.innerHTML.includes('123.456.789-00')&&!elements.report.innerHTML.includes('CLIENTE SIGILOSO'));
+result("reportOptions.excludedPhotos.add('Frontal');renderReport()");
+assert.ok(!elements.report.innerHTML.includes('Risco superficial')&&!elements.report.innerHTML.includes('base64,CCCC'));
+assert.ok(elements.report.innerHTML.includes('Observação exclusiva traseira'));
+result("reportPreset(false);reportOptions.excludedPhotos.clear();renderReport()");
+assert.ok(elements.report.innerHTML.includes('123.456.789-00')&&elements.report.innerHTML.includes('CLIENTE SIGILOSO'));
+result("setPhotoNote('Frontal','   ');removePhoto('Traseira');renderReport()");
+assert.equal(result("getPhotoNote(current.payload,'Frontal')"),'');
+assert.equal(result("getPhotoNote(current.payload,'Traseira')"),'');
+assert.ok(!elements.report.innerHTML.includes('photo-caption-text'));
+result("setPhotoNote('Frontal','Observação persistida no rascunho')");
 assert.equal(result('BODY_TYPES.length'),6);
 for (const type of result('BODY_TYPES')) {
   result('current.payload.fields.body_type='+JSON.stringify(type));
@@ -73,5 +90,6 @@ assert.ok(elements.report.innerHTML.includes('Tampa da caçamba'));
 assert.ok(elements.report.innerHTML.includes('Frente e lateral esquerda'));
 assert.ok(elements.report.innerHTML.includes('Traseira e lateral direita'));
 result("current.payload.fields.body_type='Sedã'");
-(async()=>{assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+(async()=>{assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result("getPhotoNote(records[0].payload,'Frontal')"),'Observação persistida no rascunho');assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+
 
