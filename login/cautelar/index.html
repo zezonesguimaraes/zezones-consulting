@@ -30,6 +30,20 @@
 @media print{.report-3d .studio-render{max-width:100%;overflow:hidden;print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 .photo label.photo-caption-label{display:block;margin:10px 0 5px;font-size:12px;color:var(--dim)}.photo textarea.photo-caption{display:block;width:100%;min-height:76px;resize:vertical;font-size:16px;padding:8px;box-sizing:border-box}.print-pics .photo-caption-text{display:block;margin-top:4px;font-size:11px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere;color:#252525}
 #structureMap{padding:9px;background:#131315}.structure-heading{display:block;font-size:12px;font-weight:600;color:var(--dim);margin:8px 0}.mapbox svg.structure-studio{max-width:420px;width:100%;border-radius:9px;height:auto}.structure-studio .structpoint circle{stroke:#e9e5df;stroke-width:1.5}.structure-studio .structpoint[data-status="pending"] circle{fill:#181c24}.structure-studio .structpoint text{font-size:10px;font-weight:700}.structure-studio .structpoint:hover circle,.structure-studio .structpoint:focus circle{stroke:#f5c975;stroke-width:2.3}.preview .structure-print-map{max-width:290px}.structure-print-map svg{width:100%;height:auto;display:block;border-radius:7px}.preview .structure-map-caption{font-size:10px;text-align:center;color:#555;margin:5px 0 10px}@media print{.preview .structure-print-map{max-width:250px;break-inside:avoid}}
+
+.technical-summary{min-width:0;max-width:100%}
+.assessment-summary .technical-summary-table,.report-cover .technical-summary-table{table-layout:fixed;width:100%;border-collapse:collapse;margin:0 0 7px;font-size:12px}
+.technical-summary-table .summary-category-col{width:40%}.technical-summary-table .summary-ok-col{width:17%}.technical-summary-table .summary-flag-col{width:15%}.technical-summary-table .summary-pending-col{width:16%}.technical-summary-table .summary-na-col{width:12%}
+.assessment-summary .technical-summary-table th,.assessment-summary .technical-summary-table td,.report-cover .technical-summary-table th,.report-cover .technical-summary-table td{padding:8px 4px;text-align:center;vertical-align:middle;word-break:normal;overflow-wrap:normal;hyphens:none;line-height:1.35}
+.assessment-summary .technical-summary-table th:first-child,.report-cover .technical-summary-table th:first-child{text-align:left;white-space:normal}
+.assessment-summary .technical-summary-table thead th,.report-cover .technical-summary-table thead th{font-size:11px;font-weight:700;white-space:normal}
+.assessment-summary .technical-summary-table tbody th,.report-cover .technical-summary-table tbody th{font-size:inherit;font-weight:600;background:transparent}
+.assessment-summary .technical-summary-table tbody td,.report-cover .technical-summary-table tbody td{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.assessment-summary .technical-summary-table tbody th{color:var(--ink)}
+.technical-summary .summary-key{font-size:10px;line-height:1.45;margin:0 0 8px;overflow-wrap:normal;word-break:normal}
+.assessment-summary .summary-key{color:var(--dim)}.report-cover .summary-key{color:#555}
+@media screen and (max-width:480px){.assessment-summary .technical-summary-table,.report-cover .technical-summary-table{font-size:11px}.assessment-summary .technical-summary-table thead th,.report-cover .technical-summary-table thead th{font-size:10px}.assessment-summary .technical-summary-table th,.assessment-summary .technical-summary-table td,.report-cover .technical-summary-table th,.report-cover .technical-summary-table td{padding:7px 2px}.technical-summary .summary-key{font-size:10px}}
+@media print{.report-cover .technical-summary-table{font-size:11px}.report-cover .technical-summary-table thead th{font-size:11px}.technical-summary{break-inside:avoid}.technical-summary .summary-key{font-size:10px}}
 </style>
 </head>
 <body>
@@ -150,7 +164,7 @@ function technicalSummary(){const statuses=prefix=>Object.keys(groups).filter(k=
 ['Estrutura',categoryCounts(statuses(k=>k.startsWith('estrutura')))],
 ['Pintura',categoryCounts(paintParts().map(p=>getPaint(p[0]).status))]
 ]}
-function summaryTable(){return reportTable(['Categoria','Sem apont.','Apont.','Pendente / inacessível','N.A.'],technicalSummary().map(([label,c])=>[label,c.ok,c.flag,c.pending,c.na]))}
+function summaryTable(){return '<div class="technical-summary"><table class="technical-summary-table" aria-label="Resumo técnico"><colgroup><col class="summary-category-col"><col class="summary-ok-col"><col class="summary-flag-col"><col class="summary-pending-col"><col class="summary-na-col"></colgroup><thead><tr><th scope="col">Categoria</th><th scope="col" aria-label="Sem apontamentos">Sem apont.</th><th scope="col" aria-label="Com apontamentos">Apont.</th><th scope="col" aria-label="Pendente ou inacessível">Pend.</th><th scope="col" aria-label="Não se aplica">N.A.</th></tr></thead><tbody>'+technicalSummary().map(([label,c])=>'<tr><th scope="row">'+esc(label)+'</th><td>'+c.ok+'</td><td>'+c.flag+'</td><td>'+c.pending+'</td><td>'+c.na+'</td></tr>').join('')+'</tbody></table><p class="summary-key"><strong>Pend.</strong> = Pendente / inacessível <span class="summary-key-sep">·</span> <strong>N.A.</strong> = Não se aplica</p></div>'}
 function cautionFlags(){const p=plateData();let flags=[];if(technicalSummary().some(x=>x[1].flag>0))flags.push('Há apontamentos nos itens técnicos.');if([p.front,p.rear].some(x=>['Divergência nos dados','Validação indisponível','Sem acesso'].includes(x)))flags.push('Há divergência ou limitação de validação das placas.');if(groups['histórico'].some(i=>['Registro localizado','Inconclusivo'].includes(getCheck('histórico',i).status)))flags.push('Há registros ou limitações na consulta de histórico.');return flags}
 function plateForm(){const p=plateData();return '<h3 class="subsec">Conferência eletrônica das placas</h3><p class="photo-note">Registre separadamente o resultado de cada placa. Uma consulta indisponível não confirma a procedência da placa. O sistema não realiza validação automática.</p><div class="fields"><div><label for="plateFront">Placa dianteira</label><select id="plateFront">'+choose(plateOptions,p.front)+'</select></div><div><label for="plateRear">Placa traseira</label><select id="plateRear">'+choose(plateOptions,p.rear)+'</select></div><div><label for="plateDate">Data da verificação</label><input id="plateDate" type="date" value="'+esc(p.date)+'"></div><div class="full"><label for="plateSource">Fonte, aplicativo ou protocolo</label><input id="plateSource" maxlength="250" value="'+esc(p.source)+'" placeholder="Fonte consultada / protocolo"></div><div class="full"><label for="plateNote">Resultado observado e limitações</label><textarea id="plateNote" maxlength="2000">'+esc(p.note)+'</textarea></div></div><p class="photo-note">Anexe as capturas de validação na seção Fotos → Consultas e evidências.</p>'}
 function plateRows(onlyFilled=false){const p=plateData();return [['Placa dianteira',p.front,p.front!=='Não verificado'],['Placa traseira',p.rear,p.rear!=='Não verificado'],['Fonte / protocolo',p.source||'Não informado',hasText(p.source)],['Data',formatDate(p.date),hasText(p.date)],['Observações',p.note||'—',hasText(p.note)]].filter(r=>!onlyFilled||r[2]).map(r=>r.slice(0,2))}
@@ -293,6 +307,7 @@ init();
 </script>
 </body>
 </html>
+
 
 
 
