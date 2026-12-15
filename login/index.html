@@ -100,9 +100,9 @@ button{width:100%;margin-top:24px;padding:15px;border:0;border-radius:10px;backg
 <button id="btn" type="submit">Entrar no sistema</button>
 </form>
 <div id="msg" class="msg"></div>
-<details class="config"><summary>Configuração técnica — primeira vez</summary>
-<label>Cole aqui a configuração copiada da Supabase</label><textarea id="configPaste" rows="4" placeholder="Cole aqui o bloco inteiro que você copiou da Supabase"></textarea>
-<div class="small">Pode colar o bloco inteiro. O sistema vai separar automaticamente o Project URL e a chave pública. Nunca coloque aqui a senha do banco ou uma service_role key.</div>
+<details class="config"><summary>Configuração técnica</summary>
+<label>Conexão com o Supabase</label><textarea id="configPaste" rows="4" readonly>Configuração automática ativa. Não é necessário informar chaves neste navegador.</textarea>
+<div class="small">A conexão usa a configuração pública oficial do sistema. Entre apenas com seu e-mail e senha.</div>
 </details>
 </div></section>
 </div>
@@ -136,25 +136,14 @@ if (photoInputEl && selectedPhotosOrderEl) {
 </script>
 <script>
 const $=id=>document.getElementById(id);
-const savedUrl=localStorage.getItem("zezones_supabase_url")||"https://lutsmfywwosgdgerqdwt.supabase.co";
-const savedKey=localStorage.getItem("zezones_supabase_key")||"";
-$("configPaste").value=savedKey ? "Configuração já salva neste navegador." : "";
-function readConfig(){
- const raw=$("configPaste").value.trim();
- let url=localStorage.getItem("zezones_supabase_url")||savedUrl;
- let key=localStorage.getItem("zezones_supabase_key")||"";
- const um=raw.match(/NEXT_PUBLIC_SUPABASE_URL\s*=\s*(https?:\/\/[^\s\r\n]+)/i);
- const km=raw.match(/NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY\s*=\s*(sb_publishable_[^\s\r\n]+)/i);
- if(um) url=um[1];
- if(km) key=km[1];
- if(raw.startsWith("sb_publishable_")) key=raw.split(/\s+/)[0];
- return {url,key};
-}
+// Configuração pública do projeto de produção, compartilhada com o catálogo.
+const SUPABASE_URL="https://lutsmfywwosgdgerqdwt.supabase.co";
+const SUPABASE_KEY="sb_publishable_hSr74EjhekAqzrwALv96ZQ_q_T3c3hh";
+function readConfig(){return {url:SUPABASE_URL,key:SUPABASE_KEY};}
 $("form").addEventListener("submit",async e=>{
  e.preventDefault(); const {url,key}=readConfig(),email=$("email").value.trim(),password=$("password").value,msg=$("msg"),btn=$("btn");
  msg.style.display="none";
- if(!url||!key){msg.className="msg error";msg.textContent="Abra Configuração técnica e informe a Project URL e a chave pública do Supabase.";msg.style.display="block";return}
- localStorage.setItem("zezones_supabase_url",url);localStorage.setItem("zezones_supabase_key",key);
+
  btn.disabled=true;btn.textContent="Entrando...";
  try{const client=supabase.createClient(url,key);window.zClient=client;const {error}=await client.auth.signInWithPassword({email,password});if(error)throw error;
  msg.className="msg ok";msg.textContent="Login realizado com sucesso!";msg.style.display="block";
@@ -195,13 +184,7 @@ $("form").addEventListener("submit",async e=>{
     history.back();
   });
 
-  const url=localStorage.getItem('zezones_supabase_url')||'https://lutsmfywwosgdgerqdwt.supabase.co';
-  const key=localStorage.getItem('zezones_supabase_key')||'';
-
-  if(!key){
-    document.getElementById('publicContent').innerHTML='<div class="public-error">A configuração pública do Supabase ainda não está salva neste navegador. Abra o sistema normalmente uma vez e salve a chave pública em <b>Configuração técnica</b>.</div>';
-    return;
-  }
+  const {url,key}=readConfig();
 
   const client=supabase.createClient(url,key);
 
