@@ -24,6 +24,13 @@ assert.equal(result("technicalSummary()[0][1].ok"),1);
 assert.equal(result("technicalSummary()[0][1].pending"),19);
 assert.equal(result("technicalSummary()[1][1].pending"),35);
 assert.equal(result("technicalSummary()[2][1].flag"),1);
+const summaryMarkup=result('summaryTable()');
+assert.ok(summaryMarkup.includes('class="technical-summary-table"')&&summaryMarkup.includes('class="summary-category-col"'));
+assert.ok(summaryMarkup.includes('<th scope="row">Identificação e segurança</th>'));
+assert.ok(summaryMarkup.includes('>Pend.</th>')&&summaryMarkup.includes('Pendente / inacessível'));
+assert.ok(summaryMarkup.includes('<td>1</td><td>0</td><td>19</td><td>0</td>'));
+assert.ok(!summaryMarkup.includes('<th>Pendente / inacessível</th>'));
+
 result("current.payload.plateValidation={front:'Validação indisponível',rear:'Dados correspondentes à fonte',source:'Consulta fictícia',date:'2026-12-14',note:'Teste'}");
 assert.equal(result("cautionFlags().length"),2);
 assert.ok(result("structureSvg().includes('data-index=\"34\"')"));
@@ -134,6 +141,7 @@ const publicMarkup=dashboardSource.split('<div id="publicPage"')[1].split('<scri
 assert.ok(!publicMarkup.includes('detailPrivateReports')&&!publicMarkup.includes('privateReportBtn'));
 (async()=>{assert.equal(await folderResult("saveRecord('prévia')"),true);assert.equal(folderResult('scopedRecords().length'),2);folderResult("current.payload.vehicle_id='demo-other'");assert.equal(await folderResult("saveRecord()"),false);assert.equal(folderResult('scopedRecords().length'),2);
 assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result("getPhotoNote(records[0].payload,'Frontal')"),'Observação persistida no rascunho');assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
 
