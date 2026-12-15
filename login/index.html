@@ -561,6 +561,12 @@ $("form").addEventListener("submit",async e=>{
       <a id="detailWhatsapp" class="wa-detail" target="_blank" rel="noopener">WhatsApp</a>
     </div>
   </div>
+  <section id="detailPrivateReports" style="display:none;margin-top:22px;padding:16px;border:1px solid #635039;border-radius:12px;background:#191714">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div><h3 style="margin:0 0 6px;color:#e7c590">Laudos cautelares</h3><p style="margin:0;color:#aaa;font-size:13px">Pasta interna do veículo. Os laudos não aparecem no anúncio público e só são enviados quando você exportar o PDF.</p></div>
+      <button id="detailReportsBtn" type="button" class="secondary" style="margin:0">Abrir laudos privados</button>
+    </div>
+  </section>
 </section>
 
 <section class="panel list-panel"><h2>Meus veículos</h2><div id="vehicleList"><div style="color:#888;">Carregando...</div></div></section>
@@ -635,11 +641,12 @@ $("form").addEventListener("submit",async e=>{
        const km=v.quilometragem!=null?Number(v.quilometragem).toLocaleString('pt-BR')+' km':'';
        const price=v.preco!=null?Number(v.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
        const plate=v.placa?String(v.placa).trim().toUpperCase():'';
-       return '<div class="vehicle-row"><div><div class="vehicle-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+' '+escapeHtml(v.versao||'')+'</div><div class="vehicle-meta">'+escapeHtml(years)+(km?' • '+escapeHtml(km):'')+(price?' • '+escapeHtml(price):'')+(plate?' • <span class="vehicle-plate">PLACA: '+escapeHtml(plate)+'</span>':'')+'</div></div><div class="vehicle-actions"><div style="color:#c99a52;font-size:12px;">'+escapeHtml(v.status||'ativo')+'</div><button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">📸 Fotos</button><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">👁️ Ver anúncio</button><button type="button" class="mini-btn publicBtn" data-id="'+v.id+'">🔗 Link público</button><button type="button" class="mini-btn editBtn" data-id="'+v.id+'">✏️ Editar</button><button type="button" class="mini-btn deleteVehicleBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">🗑️ Excluir</button></div></div>';
+       return '<div class="vehicle-row"><div><div class="vehicle-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+' '+escapeHtml(v.versao||'')+'</div><div class="vehicle-meta">'+escapeHtml(years)+(km?' • '+escapeHtml(km):'')+(price?' • '+escapeHtml(price):'')+(plate?' • <span class="vehicle-plate">PLACA: '+escapeHtml(plate)+'</span>':'')+'</div></div><div class="vehicle-actions"><div style="color:#c99a52;font-size:12px;">'+escapeHtml(v.status||'ativo')+'</div><button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">📸 Fotos</button><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">👁️ Ficha do veículo</button>'+(String(v.user_id)===String(user.id)?'<button type="button" class="mini-btn privateReportBtn" data-id="'+escapeHtml(v.id)+'">🔒 Laudos</button>':'')+'<button type="button" class="mini-btn publicBtn" data-id="'+v.id+'">🔗 Link público</button><button type="button" class="mini-btn editBtn" data-id="'+v.id+'">✏️ Editar</button><button type="button" class="mini-btn deleteVehicleBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">🗑️ Excluir</button></div></div>';
      }).join(''):'<div style="color:#888;">Nenhum veículo cadastrado ainda.</div>';
 
      document.querySelectorAll('.photoBtn').forEach(btn=>btn.addEventListener('click',()=>openPhotos(btn.dataset.id,btn.dataset.name)));
      document.querySelectorAll('.detailBtn').forEach(btn=>btn.addEventListener('click',()=>openVehicleDetail(btn.dataset.id)));
+     document.querySelectorAll('.privateReportBtn').forEach(btn=>btn.addEventListener('click',()=>window.openCautelar(btn.dataset.id)));
      document.querySelectorAll('.publicBtn').forEach(btn=>btn.addEventListener('click',()=>copyPublicLink(btn.dataset.id)));
      document.querySelectorAll('.editBtn').forEach(btn=>btn.addEventListener('click',()=>editVehicle(btn.dataset.id)));
      document.querySelectorAll('.deleteVehicleBtn').forEach(btn=>btn.addEventListener('click',()=>deleteVehicle(btn.dataset.id,btn.dataset.name)));
@@ -732,12 +739,13 @@ $("form").addEventListener("submit",async e=>{
    $('vehicleMsg').style.display='none';
  }
  async function openVehicleDetail(vehicleId){
+   $('detailPrivateReports').style.display='none';$('detailReportsBtn').onclick=null;
    const {data:v,error:ve}=await window.zClient.from('veiculos').select('*').eq('id',vehicleId).single();
    if(ve){alert('Não foi possível carregar o veículo: '+ve.message);return;}
    const {data:photos,error:pe}=await window.zClient.from('veiculo_fotos').select('*').eq('veiculo_id',vehicleId).order('ordem',{ascending:true}).order('created_at',{ascending:true});
    if(pe){alert('Não foi possível carregar as fotos: '+pe.message);return;}
    const list=photos||[]; const main=list.find(p=>p.destaque)||list[0];
-   $('vehicleDetailPanel').style.display='block'; $('vehicleDetailPanel').scrollIntoView({behavior:'smooth',block:'start'});
+   $('vehicleDetailPanel').dataset.reportVehicle=String(v.id);$('vehicleDetailPanel').style.display='block'; $('vehicleDetailPanel').scrollIntoView({behavior:'smooth',block:'start'});
    $('detailTitle').textContent=`${v.marca||''} ${v.modelo||''}`.trim();
    $('detailSubtitle').textContent=[v.versao,v.ano_fabricacao&&v.ano_modelo?`${v.ano_fabricacao}/${v.ano_modelo}`:''].filter(Boolean).join(' • ');
    $('detailGallery').innerHTML=list.length?list.map((p,i)=>`<img src="${escapeHtml(p.url)}" alt="${escapeHtml(v.marca+' '+v.modelo)} — foto ${i+1}">`).join(''):'<div style="color:#777;grid-column:1/-1">Nenhuma foto cadastrada.</div>';
@@ -746,6 +754,9 @@ $("form").addEventListener("submit",async e=>{
    $('detailPrice').textContent=v.preco!=null?Number(v.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'Preço sob consulta';
    const specs=[['Quilometragem',v.quilometragem!=null?Number(v.quilometragem).toLocaleString('pt-BR')+' km':'—'],['Combustível',v.combustivel||'—'],['Câmbio',v.cambio||'—'],['Cor',v.cor||'—']];
    $('detailSpecs').innerHTML=specs.map(x=>`<div class="detail-spec"><small>${escapeHtml(x[0])}</small><b>${escapeHtml(x[1])}</b></div>`).join('');
+   const privateCard=$('detailPrivateReports'),privateButton=$('detailReportsBtn');
+   // Only the private dashboard owner gets this entry; the public route is unchanged.
+   try{const {data:{user}}=await window.zClient.auth.getUser();if(user&&String(v.user_id)===String(user.id)&&$('vehicleDetailPanel').dataset.reportVehicle===String(v.id)){privateCard.style.display='block';privateButton.onclick=()=>window.openCautelar(String(v.id));}}catch(e){}
    const clean=String(v.whatsapp||'').replace(/\D/g,'');
    if(clean){$('detailWhatsapp').href=`https://wa.me/${clean}`;$('detailWhatsapp').style.display='block';$('detailWhatsapp').textContent='💬 Falar no WhatsApp';}else{$('detailWhatsapp').style.display='none';}
  }
@@ -1449,7 +1460,7 @@ $("form").addEventListener("submit",async e=>{
     document.body.style.overflow=previousOverflow;
     trigger.focus();
   };
-  trigger.addEventListener('click',function(){
+  window.openCautelar=function(vehicleId=null){
     if(!window.zClient){alert('Entre no sistema para acessar o módulo cautelar.');return;}
     if(overlay)return;
     previousOverflow=document.body.style.overflow;
@@ -1462,12 +1473,13 @@ $("form").addEventListener("submit",async e=>{
     const frame=document.createElement('iframe');
     frame.title='Zézones Consulting — Laudo cautelar';
     frame.style.cssText='border:0;width:100%;height:100%;min-height:0;flex:1;';
-    frame.src='./cautelar/?v=6';
+    frame.src='./cautelar/?v=7'+(vehicleId?'&veiculo='+encodeURIComponent(String(vehicleId)):'');
     overlay.appendChild(frame);
     document.body.appendChild(overlay);
     document.body.style.overflow='hidden';
     frame.addEventListener('load',()=>frame.focus(),{once:true});
-  });
+  };
+  trigger.addEventListener('click',()=>window.openCautelar());
   document.addEventListener('keydown',e=>{if(overlay&&e.key==='Escape')window.closeCautelar();});
 })();
 </script>
