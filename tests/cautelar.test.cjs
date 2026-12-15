@@ -98,6 +98,25 @@ for(const [type,key,count] of [['Sedã','car',35],['Hatch','car',35],['SUV','car
   if(key!=='car')assert.ok(elements.report.innerHTML.includes('Assoalho da caçamba'));
 }
 result("current.payload.fields.body_type='Sedã';reportPreset(false)");
+// Evidence grids are grouped into intact rows and preserve all included photos and notes.
+result("const alignRecord=structuredClone(current);current.payload.photos={};current.payload.photoNotes={};for(const [n,l] of photoGroups['Visão geral'].slice(0,7).entries()){current.payload.photos[l]='data:image/jpeg;base64,'+'A'.repeat(n+1);current.payload.photoNotes[l]='Nota '+n};reportOptions=customerReportDefaults();");
+const gridThree=result("reportPhotos(current.payload)");
+assert.ok(gridThree.includes('photo-evidence-grid cols-3')&&gridThree.includes('photo-frame'));
+assert.equal((gridThree.match(/class="photo-row"/g)||[]).length,3);
+assert.equal((gridThree.match(/<figure>/g)||[]).length,7);
+assert.ok(gridThree.includes('Nota 6')&&gridThree.includes('Visão geral'));
+result("reportOptions.photoColumns=2;reportOptions.excludedPhotos.add('Frontal');reportPreset(false);");
+assert.equal(result('reportOptions.photoColumns'),2);
+assert.ok(elements.reportPhotoColumns.value==='2');
+const gridTwo=result("reportPhotos(current.payload)");
+assert.ok(gridTwo.includes('photo-evidence-grid cols-2'));
+assert.equal((gridTwo.match(/class="photo-row"/g)||[]).length,3);
+assert.equal((gridTwo.match(/<figure>/g)||[]).length,6);
+assert.ok(!gridTwo.includes('>Frontal</strong>')&&!gridTwo.includes('Nota 0'));
+assert.equal(result("Object.keys(current.payload.photos).length"),7);
+result("current.payload.photos={'Frontal':'data:image/jpeg;base64,ABCD'};reportOptions=customerReportDefaults();renderReport()");
+assert.ok(elements.report.innerHTML.includes('cover-pics single-cover'));
+result("current=alignRecord;reportOptions=customerReportDefaults();reportPreset(false)");
 assert.equal(result('BODY_TYPES.length'),6);
 for (const type of result('BODY_TYPES')) {
   result('current.payload.fields.body_type='+JSON.stringify(type));
@@ -141,6 +160,7 @@ const publicMarkup=dashboardSource.split('<div id="publicPage"')[1].split('<scri
 assert.ok(!publicMarkup.includes('detailPrivateReports')&&!publicMarkup.includes('privateReportBtn'));
 (async()=>{assert.equal(await folderResult("saveRecord('prévia')"),true);assert.equal(folderResult('scopedRecords().length'),2);folderResult("current.payload.vehicle_id='demo-other'");assert.equal(await folderResult("saveRecord()"),false);assert.equal(folderResult('scopedRecords().length'),2);
 assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result("getPhotoNote(records[0].payload,'Frontal')"),'Observação persistida no rascunho');assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
 
