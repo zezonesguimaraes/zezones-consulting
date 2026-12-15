@@ -4,6 +4,7 @@ const script=source.match(/<script>([\s\S]*?)<\/script>/)[1];
 let elements={};const el=id=>elements[id]??=( {id,innerHTML:'',textContent:'',hidden:false,value:'',style:{},querySelectorAll:()=>[],querySelector:()=>({}),addEventListener(){}} );
 const context=vm.createContext({document:{getElementById:el,querySelectorAll:()=>[]},location:{search:'?demo=1'},URLSearchParams,window:{addEventListener(){},scrollTo(){},print(){}},crypto:require('node:crypto').webcrypto,structuredClone,Intl,Date,confirm:()=>true,console});
 for(const name of ['hatch','sedan','suv','double','single','coupe'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../login/cautelar/render-'+name+'.js'),'utf8'),context);
+for(const name of ['car','double','single'])vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../login/cautelar/structure-'+name+'.js'),'utf8'),context);
 vm.runInContext(script,context);
 const result=code=>vm.runInContext(code,context);
 assert.equal(result('steps.length'),7);
@@ -73,6 +74,23 @@ assert.equal(result("getPhotoNote(current.payload,'Frontal')"),'');
 assert.equal(result("getPhotoNote(current.payload,'Traseira')"),'');
 assert.ok(!elements.report.innerHTML.includes('photo-caption-text'));
 result("setPhotoNote('Frontal','Observação persistida no rascunho')");
+// Structural render variants keep the original checklist keys and number mapping.
+for(const [type,key,count] of [['Sedã','car',35],['Hatch','car',35],['SUV','car',35],['Coupé','car',33],['Picape cabine dupla (4 portas)','double',35],['Picape cabine simples (2 portas)','single',31]]){
+  result('current.payload.fields.body_type='+JSON.stringify(type));
+  const diagram=result('structureSvg()');
+  assert.ok(diagram.includes('data-structure="'+key+'"')&&diagram.includes('data:image/webp;base64,'));
+  assert.equal((diagram.match(/data-index="/g)||[]).length,count);
+  assert.ok(diagram.includes('data-index="0"')&&diagram.includes('data-index="34"'));
+  if(count<35)assert.ok(!diagram.includes('data-index="22"')&&!diagram.includes('data-index="23"'));
+  assert.equal(result('structureItems().length'),35);
+  result('step=2;renderStep()');
+  assert.ok(elements.stepContent.innerHTML.includes('structureBodyType'));
+  assert.ok(elements.structureMap.innerHTML.includes('data-structure="'+key+'"'));
+  result('reportPreset(false);renderReport()');
+  assert.ok(elements.report.innerHTML.includes('data-structure="'+key+'"'));
+  if(key!=='car')assert.ok(elements.report.innerHTML.includes('Assoalho da caçamba'));
+}
+result("current.payload.fields.body_type='Sedã';reportPreset(false)");
 assert.equal(result('BODY_TYPES.length'),6);
 for (const type of result('BODY_TYPES')) {
   result('current.payload.fields.body_type='+JSON.stringify(type));
@@ -91,5 +109,6 @@ assert.ok(elements.report.innerHTML.includes('Frente e lateral esquerda'));
 assert.ok(elements.report.innerHTML.includes('Traseira e lateral direita'));
 result("current.payload.fields.body_type='Sedã'");
 (async()=>{assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result("getPhotoNote(records[0].payload,'Frontal')"),'Observação persistida no rascunho');assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
