@@ -1,0 +1,3 @@
+# Build the local PDF reader only for PR preview deployments.
+[context.deploy-preview]
+  command = "npm run build:preview"
