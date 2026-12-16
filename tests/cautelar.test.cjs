@@ -134,6 +134,32 @@ result("reportOptions.photoColumns=3;current.payload.photoNotes[photoGroups['Est
 assert.ok(result("photoSheetChunks(current.payload,photoGroups['Estrutura'].slice(0,9)).length")>1);
 assert.equal(result("noteChunks('Texto técnico '.repeat(500)).join('')==='Texto técnico '.repeat(500)"),true);
 result("current=paginatedOriginal;reportOptions=customerReportDefaults();reportPreset(false)");
+// Modern guided inspection: distinct measured readings, optional visual checks, evidence filters, and consolidated findings.
+result("const marketOriginal=structuredClone(current);current.payload.fields.body_type='Sedã';current.payload.painting.hood={status:'Repintura',microns:'100',microns2:'140',microns3:'120',note:'Registro fictício'};");
+assert.deepEqual(Array.from(result("paintReadings('hood')")),[100,140,120]);
+assert.equal(result("paintReadingSummary('hood')"),'100 / 140 / 120 | Média 120 | Mín. 100 | Máx. 140');
+result("current.payload.painting.roof={microns2:'0'}");
+assert.equal(result("paintRecorded('roof')"),true);
+assert.equal(result("paintReadingSummary('roof')"),'0');
+result("current.payload.checks['verificações visuais complementares|Estado visual dos pneus e rodas']={status:'Apontamento',note:'Exemplo visual'};");
+assert.ok(result("technicalSummary().some(([name,c])=>name==='Verificações complementares'&&c.flag===1)"));
+assert.ok(result("reviewFindings().some(x=>x.item==='Estado visual dos pneus e rodas'&&x.status==='Apontamento')"));
+assert.ok(result("reviewFindings().some(x=>x.step===3&&x.part==='hood')"));
+assert.equal(result("checkPhotoLabel('verificações visuais complementares','Estado visual dos pneus e rodas')"),'Complementar — Estado visual dos pneus e rodas');
+result("current.payload.photos={'Frontal':'data:image/jpeg;base64,AAAA'};photoFilter='Visão geral';photoMode='Registradas';");
+assert.deepEqual(Array.from(result('visiblePhotoLabels()')),['Frontal']);
+assert.equal(result('nextPhotoLabel()'),'Traseira');
+result("photoMode='Pendentes';");
+assert.ok(!result('visiblePhotoLabels()').includes('Frontal'));
+result("step=3;renderStep()");
+assert.ok(elements.partForm.innerHTML.includes('microns2')&&elements.partForm.innerHTML.includes('microns3')&&elements.partForm.innerHTML.includes('paintEvidence'));
+result("step=6;renderStep()");
+assert.ok(elements.stepContent.innerHTML.includes('Revisar apontamentos e limitações'));
+result('reportPreset(true);renderReport()');
+assert.ok(elements.report.innerHTML.includes('Apontamentos e limitações registrados')&&elements.report.innerHTML.includes('Média 120'));
+assert.ok(elements.report.innerHTML.includes('Estado visual dos pneus e rodas'));
+assert.ok(!elements.report.innerHTML.includes('Indícios visuais de incêndio'));
+result("current=marketOriginal;photoFilter='Visão geral';photoMode='Todas';reportOptions=customerReportDefaults();reportPreset(false)");
 assert.equal(result('BODY_TYPES.length'),6);
 for (const type of result('BODY_TYPES')) {
   result('current.payload.fields.body_type='+JSON.stringify(type));
@@ -177,6 +203,7 @@ const publicMarkup=dashboardSource.split('<div id="publicPage"')[1].split('<scri
 assert.ok(!publicMarkup.includes('detailPrivateReports')&&!publicMarkup.includes('privateReportBtn'));
 (async()=>{assert.equal(await folderResult("saveRecord('prévia')"),true);assert.equal(folderResult('scopedRecords().length'),2);folderResult("current.payload.vehicle_id='demo-other'");assert.equal(await folderResult("saveRecord()"),false);assert.equal(folderResult('scopedRecords().length'),2);
 assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result("getPhotoNote(records[0].payload,'Frontal')"),'Observação persistida no rascunho');assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
 
