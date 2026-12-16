@@ -117,6 +117,23 @@ assert.equal(result("Object.keys(current.payload.photos).length"),7);
 result("current.payload.photos={'Frontal':'data:image/jpeg;base64,ABCD'};reportOptions=customerReportDefaults();renderReport()");
 assert.ok(elements.report.innerHTML.includes('cover-pics single-cover'));
 result("current=alignRecord;reportOptions=customerReportDefaults();reportPreset(false)");
+// Each real report photo sheet has its own header/footer and fits no more than nine (or four large) photos.
+result("const paginatedOriginal=structuredClone(current);current.payload.photos={};current.payload.photoNotes={};for(const [n,l] of photoGroups['Estrutura'].slice(0,19).entries()){current.payload.photos[l]='data:image/jpeg;base64,'+'A'.repeat(n+1)};reportOptions=customerReportDefaults();");
+assert.deepEqual(Array.from(result("photoSheetChunks(current.payload,photoGroups['Estrutura'].slice(0,19)).map(s=>s.length)")),[9,9,1]);
+result('renderReport()');
+const paginated=elements.report.innerHTML;
+assert.equal((paginated.match(/class="report-page report-photo-sheet"/g)||[]).length,3);
+assert.ok(paginated.includes('Registro fotográfico · Estrutura — 1/3')&&paginated.includes('Registro fotográfico · Estrutura — 3/3'));
+const pageCount=(paginated.match(/class="report-page /g)||[]).length;
+assert.equal((paginated.match(/class="report-page-header"/g)||[]).length,pageCount);
+assert.equal((paginated.match(/class="report-page-footer"/g)||[]).length,pageCount);
+assert.ok(paginated.includes('Página '+pageCount+' de '+pageCount));
+result("reportOptions.photoColumns=2");
+assert.deepEqual(Array.from(result("photoSheetChunks(current.payload,photoGroups['Estrutura'].slice(0,9)).map(s=>s.length)")),[4,4,1]);
+result("reportOptions.photoColumns=3;current.payload.photoNotes[photoGroups['Estrutura'][0]]='Observação extensa. '.repeat(25);current.payload.photoNotes[photoGroups['Estrutura'][3]]='Observação extensa. '.repeat(25);current.payload.photoNotes[photoGroups['Estrutura'][6]]='Observação extensa. '.repeat(25)");
+assert.ok(result("photoSheetChunks(current.payload,photoGroups['Estrutura'].slice(0,9)).length")>1);
+assert.equal(result("noteChunks('Texto técnico '.repeat(500)).join('')==='Texto técnico '.repeat(500)"),true);
+result("current=paginatedOriginal;reportOptions=customerReportDefaults();reportPreset(false)");
 assert.equal(result('BODY_TYPES.length'),6);
 for (const type of result('BODY_TYPES')) {
   result('current.payload.fields.body_type='+JSON.stringify(type));
@@ -160,6 +177,7 @@ const publicMarkup=dashboardSource.split('<div id="publicPage"')[1].split('<scri
 assert.ok(!publicMarkup.includes('detailPrivateReports')&&!publicMarkup.includes('privateReportBtn'));
 (async()=>{assert.equal(await folderResult("saveRecord('prévia')"),true);assert.equal(folderResult('scopedRecords().length'),2);folderResult("current.payload.vehicle_id='demo-other'");assert.equal(await folderResult("saveRecord()"),false);assert.equal(folderResult('scopedRecords().length'),2);
 assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('records.length'),1);assert.equal(result("getPhotoNote(records[0].payload,'Frontal')"),'Observação persistida no rascunho');assert.equal(result('records[0].status'),'prévia');result('change()');assert.equal(result('dirty'),true);assert.equal(result("current.status"),'rascunho');assert.equal(result("records[0].status"),'prévia');console.log('PASS: script initialization, checklist defaults, interactive 3D body maps, HTML escaping, report rendering, demo save, draft isolation');})().catch(e=>{console.error(e);process.exitCode=1});
+
 
 
 
