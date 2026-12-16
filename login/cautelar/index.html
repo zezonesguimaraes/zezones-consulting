@@ -72,6 +72,50 @@
  .preview .report-photo-category{break-after:avoid;page-break-after:avoid}
  .preview .photo-evidence-grid .photo-row:last-child{margin-bottom:0}
 }
+
+/* Each report sheet is a separate A4-oriented page, not a continuous gallery. */
+#report.preview{background:transparent;padding:0;border:0;box-shadow:none;color:#171717}
+.preview .report-page{box-sizing:border-box;display:flex;flex-direction:column;background:#fff;border:1px solid #d7d0c1;border-radius:3px;padding:clamp(10px,2.8vw,26px);margin:0 auto 22px;min-width:0;aspect-ratio:210/297;box-shadow:0 3px 12px #0003}
+.preview .report-page-header{display:flex;justify-content:space-between;align-items:center;gap:9px;padding:9px 11px;background:#171719;color:#f6e6c0;border-bottom:3px solid #b98f4e;border-radius:4px 4px 0 0}
+.preview .report-page-brand{display:flex;align-items:center;gap:8px;min-width:0}
+.preview .report-page-brand img{width:36px;height:42px;object-fit:contain;flex:none}
+.preview .report-page-brand strong{display:block;font-size:12px;line-height:1.25;letter-spacing:.45px}
+.preview .report-page-brand small,.preview .report-page-ref small{display:block;font-size:9px;color:#e0d4bc;margin-top:3px;line-height:1.3}
+.preview .report-page-ref{text-align:right;flex:none}
+.preview .report-page-ref .stamp{display:block;color:#f4d59d;border:1px solid #9b7840;font-size:9px;padding:4px 5px;white-space:nowrap}
+.preview .report-page-meta{font-size:10px;color:#555;line-height:1.35;padding:5px 1px 0;overflow-wrap:anywhere;margin:0 0 6px}
+.preview .report-page-title{margin:6px 0 12px;background:#eee8dc;border-left:4px solid #aa8145;color:#332817;padding:9px 10px;font-size:13px;text-transform:uppercase;letter-spacing:.5px;line-height:1.3}
+.preview .report-page-body{min-width:0;flex:1}
+.preview .report-page-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #d1b986;margin-top:15px;padding-top:7px;color:#665d50;font-size:9px}
+.preview .report-page-footer strong{white-space:nowrap}
+.preview .report-page .report-cover{margin:0;padding:10px;border:1px solid #d9cbb1}
+.preview .report-page .report-cover h2{font-size:21px;line-height:1.2}
+.preview .report-page .structure-print-map{max-width:270px}
+.preview .report-page .report-conclusion{display:block;color:#785522;font-size:17px;margin:8px 0 14px}
+.preview .report-page .report-narrative{line-height:1.55;white-space:pre-wrap}
+.preview .report-photo-sheet .photo-evidence-grid,.preview .report-photo-sheet .photo-evidence-grid.cols-2{display:block;margin:0}
+.preview .report-photo-sheet .photo-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-bottom:10px;align-items:stretch;break-inside:avoid;page-break-inside:avoid}
+.preview .report-photo-sheet .cols-2 .photo-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.preview .report-photo-sheet .photo-row figure{display:flex;min-width:0;margin:0;padding:4px;border-radius:4px}
+.preview .report-photo-sheet .photo-frame{aspect-ratio:4/3;background:#f2f0eb}
+.preview .report-photo-sheet .photo-frame img{object-fit:contain;width:100%;height:100%;max-height:none}
+.preview .report-photo-sheet .photo-title{font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.preview .report-photo-sheet .photo-caption-text{white-space:pre-wrap}
+@media screen and (max-width:600px){.preview .report-page{margin-bottom:15px;padding:10px}.preview .report-page-brand img{width:28px;height:34px}.preview .report-page-brand strong{font-size:10px}.preview .report-page-brand small,.preview .report-page-ref small{font-size:8px}.preview .report-page-ref .stamp{font-size:8px;padding:3px}.preview .report-page-header{padding:7px;gap:5px}.preview .report-page-title{font-size:12px;padding:7px 8px}.preview .report-page-footer{font-size:8px}.preview .report-photo-sheet .photo-row{gap:5px;margin-bottom:7px}.preview .report-photo-sheet .photo-row figure{padding:3px}.preview .report-photo-sheet .photo-title,.preview .report-photo-sheet .photo-caption-text{font-size:9px}}
+@media print{
+ #report.preview{display:block;max-width:none;margin:0;padding:0}
+ .preview .report-page{aspect-ratio:auto;min-height:268mm;padding:0;border:0;border-radius:0;margin:0;background:white;box-shadow:none;break-after:page;page-break-after:always;break-inside:avoid-page;page-break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .preview .report-page:last-child{break-after:auto;page-break-after:auto}
+ .preview .report-page-header{padding:3mm 4mm;min-height:15mm}
+ .preview .report-page-title{margin:2mm 0 3mm;padding:2mm 3mm}
+ .preview .report-page-footer{margin-top:3mm;padding-top:2mm;font-size:9px}
+ .preview .report-page .structure-print-map{max-width:52mm}
+ .preview .report-page .report-cover{padding:3mm}
+ .preview .report-photo-sheet .photo-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3mm;margin-bottom:3mm}
+ .preview .report-photo-sheet .cols-2 .photo-row{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .preview .report-photo-sheet .photo-row figure{padding:1.2mm;flex-basis:auto}
+ .preview .report-photo-sheet .photo-title,.preview .report-photo-sheet .photo-caption-text{font-size:10px}
+}
 </style>
 </head>
 <body>
@@ -300,44 +344,71 @@ $('reportCustomer').onclick=()=>reportPreset(true);
 $('reportComplete').onclick=()=>reportPreset(false);
 $('reportPhotoColumns').onchange=e=>{reportOptions.photoColumns=e.target.value==='2'?2:3;renderReport(false)};
 for(const [id,key] of Object.entries({reportOnlyFilled:'onlyFilled',reportHideRenavam:'hideRenavam',reportHideCustomer:'hideCustomer'}))$(''+id).onchange=e=>{reportOptions[key]=e.target.checked;renderReport(false)};
+function estimateLines(value,width){return String(value??'').split('\n').reduce((n,line)=>n+Math.max(1,Math.ceil(line.length/width)),0)}
+function photoSheetChunks(p,labels){
+ const cols=Number(reportOptions.photoColumns)===2?2:3,limit=cols===3?3:2,pages=[];let page=[],rows=0,used=0;
+ for(let i=0;i<labels.length;i+=cols){const row=labels.slice(i,i+cols);const cost=(cols===3?46:69)+Math.max(...row.map(l=>4+3.2*estimateLines(l,cols===3?28:44)+(hasText(getPhotoNote(p,l))?3.2*estimateLines(reportText(getPhotoNote(p,l)),cols===3?29:45)+3:0)));
+  if(page.length&&(rows>=limit||used+cost>208)){pages.push(page);page=[];rows=0;used=0}
+  page.push(...row);used+=cost;rows++;
+ }
+ if(page.length)pages.push(page);return pages;
+}
+function noteChunks(value){let rest=String(value??''),out=[];while(rest.length){let end=Math.min(rest.length,1600),n=0;for(let i=0;i<end;i++){if(rest[i]==='\n'&&++n>=22){end=i+1;break}}if(end<rest.length){const cut=Math.max(rest.lastIndexOf(' ',end-1),rest.lastIndexOf('\n',end-1));if(cut>end*.6)end=cut+1}out.push(rest.slice(0,end));rest=rest.slice(end)}return out.length?out:['—']}
+function reportPageMarkup(page,i,total,f,code){
+ const vehicle=[f.marca,f.modelo].filter(Boolean).join(' ')||'Veículo não informado';
+ const meta=[vehicle,f.placa||'',formatDate(f.data)].filter(Boolean).join(' · ');
+ return '<section class="report-page '+(page.kind||'')+'" data-page="'+(i+1)+'"><header class="report-page-header"><div class="report-page-brand"><img src="../../assets/zezones-logo-shield.svg" alt=""><div><strong>ZÉZONES CONSULTING</strong><small>AVALIAÇÃO CAUTELAR PARTICULAR</small></div></div><div class="report-page-ref"><span class="stamp">PRÉVIA · NÃO EMITIDO</span><small>Ref. '+esc(code)+'</small></div></header><p class="report-page-meta">'+esc(meta)+'</p><h3 class="report-page-title">'+esc(page.title)+'</h3><div class="report-page-body">'+page.body+'</div><footer class="report-page-footer"><span>Zézones Consulting · Documento provisório</span><strong>Página '+(i+1)+' de '+total+'</strong></footer></section>';
+}
 function renderReport(scroll=true){
  const p=current.payload,f=p.fields,o=reportOptions,compact=o.onlyFilled,code=current.id.slice(0,8).toUpperCase();
- const safeFields=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,reportText(v)]));
- let html='<div class="preview-header"><div class="preview-logo"><img src="../../assets/zezones-logo-shield.svg" alt=""><div><strong>ZÉZONES CONSULTING</strong><h2>Relatório de avaliação cautelar</h2><small>Referência provisória: '+esc(code)+'</small></div></div><div class="stamp">PRÉVIA · NÃO EMITIDO</div></div>'+coverOverview(safeFields,p);
- if(compact)html+='<p class="note">Os itens não preenchidos foram omitidos desta cópia. Isso não significa que foram avaliados ou aprovados. O resumo técnico mantém a contagem de pendências.</p>';
- const fieldRows=fields.filter(([k])=>!(o.hideRenavam&&k==='renavam')&&!(o.hideCustomer&&isCustomerField(k))&&(!compact||k==='body_type'||hasText(f[k]))).map(([k,l])=>[l,k==='body_type'?getBodyType():hasText(f[k])?f[k]:'Não informado']);
- html+='<h3>Dados do veículo e da vistoria</h3>'+outputTable(['Campo','Informação'],fieldRows)+'<p class="note">'+esc(cautionFlags().join(' ')||'Resultados refletem apenas os itens registrados; pendências não constituem conformidade.')+'</p><h3>Conclusão provisória</h3><strong>'+esc(p.conclusion)+'</strong>';
- if(!compact||hasText(p.notes))html+='<p class="note">'+esc(reportText(p.notes||'Parecer ainda não informado.'))+'</p>';
- const pr=plateRows(compact);
- if(pr.length)html+='<h3>Conferência eletrônica das placas</h3>'+outputTable(['Item','Resultado'],pr);
- const structures=structureItems().map(([g,i],index)=>({g,i,index})).filter(({g,i})=>!compact||checkRecorded(g,i));
- if(structures.length)html+='<h3>Mapa estrutural</h3><div class="print-map structure-print-map">'+structureSvg(false,compact)+'</div><p class="structure-map-caption">'+esc(getBodyType())+' · Vista superior ilustrativa, frente acima. Pontos aproximados; consulte a lista para os componentes não representados.</p>'+structuralLegend+outputTable(['Nº','Ponto estrutural','Condição'],structures.map(({g,i,index})=>[index+1,structureDisplayLabel(i),getCheck(g,i).status]));
- const sections=Object.entries(groups).filter(([g])=>g!=='histórico').map(([g,items])=>[g,items.filter(i=>!compact||checkRecorded(g,i))]).filter(([,items])=>items.length);
- if(sections.length){html+='<h3>Itens técnicos</h3>';for(const [g,items] of sections)html+='<h3>'+esc(g)+'</h3>'+outputTable(['Item','Condição','Observação'],items.map(i=>[g.startsWith('estrutura')?structureDisplayLabel(i):i,getCheck(g,i).status||'Não avaliado',getCheck(g,i).note||'—']))}
- const paints=paintParts().filter(([id])=>!compact||paintRecorded(id));
- if(paints.length)html+='<h3>Mapa de pintura</h3><div class="print-map paint-print-map">'+mapSvg(false,compact)+'</div>'+legend+outputTable(['Peça','Condição','Espessura (µm)','Proteção','Observação'],paints.map(([id,l])=>[l,getPaint(id).status,hasText(getPaint(id).microns)?getPaint(id).microns:'—',getPaint(id).protection,getPaint(id).note||'—']));
- const histories=groups['histórico'].filter(i=>!compact||checkRecorded('histórico',i));
- if(histories.length||hasText(p.historySource)||hasText(p.historyDate)){
-  html+='<h3>Histórico e consultas</h3>';
-  if(!compact||hasText(p.historySource)||hasText(p.historyDate))html+='<p class="note">Fonte: '+esc(reportText(p.historySource||'Não informada'))+' | Data: '+esc(formatDate(p.historyDate))+'</p>';
-  if(histories.length)html+=outputTable(['Item','Resultado','Observação'],histories.map(i=>[i,getCheck('histórico',i).status,getCheck('histórico',i).note||'—']));
+ const safeFields=Object.fromEntries(Object.entries(f).map(([k,v])=>[k,reportText(v)])),pages=[];
+ const add=(title,body,kind='')=>pages.push({title,body,kind});
+ function addPhotoPages(category){const labels=(photoGroups[category]||[]).filter(l=>photoIncluded(p,l));if(!labels.length)return;const sheets=photoSheetChunks(p,labels);sheets.forEach((sheet,i)=>add('Registro fotográfico · '+category+(sheets.length>1?' — '+(i+1)+'/'+sheets.length:''),reportPhotoGrid(p,sheet),'report-photo-sheet'))}
+ // Conservative table pagination, with smaller first-page capacity when a map precedes a table.
+ function addTablePages(title,head,rows,lead='',firstBudget=42){if(!rows.length){if(lead)add(title,lead);return}const normalized=[];const width=Math.max(17,Math.floor(105/head.length));
+  for(const row of rows){const safe=row.map(v=>reportText(v));const long=safe.findIndex(v=>estimateLines(v,width)>32);if(long<0){normalized.push(safe);continue}const pieces=noteChunks(safe[long]);pieces.forEach((part,i)=>{let clone=safe.map((v,j)=>j===long?part:i===0?v:j===0?v+' (continuação)':'—');normalized.push(clone)})}
+  let chunk=[],used=0,segment=0,budget=firstBudget;
+  const flush=()=>{if(!chunk.length)return;add(title+(segment?' — continuação':''),(segment===0?lead:'')+reportTable(head,chunk),'report-table-sheet');chunk=[];used=0;segment++;budget=42};
+  for(const row of normalized){const cost=1+Math.max(...row.map(v=>estimateLines(v,width)));if(chunk.length&&(used+cost>budget||chunk.length>=18))flush();if(!chunk.length&&segment===0&&lead&&cost>budget){add(title,lead);segment++;budget=42}chunk.push(row);used+=cost}flush();
  }
- if(!compact||photoLabels.some(l=>photoIncluded(p,l)))html+='<h3>Registro fotográfico</h3>'+reportPhotos(p);
- html+='<h3>Limitações e escopo</h3>';
- if(!compact||hasText(p.limitations))html+='<p class="note">'+esc(reportText(p.limitations||'Limitações não informadas pelo responsável.'))+'</p>';
- html+='<p class="note">Documento de trabalho, sem emissão definitiva, assinatura digital ou autenticação pública. Não equivale a vistoria oficial, não garante a procedência integral do veículo nem comprova a quilometragem real. Resultados dependem dos pontos acessíveis e das fontes registradas no momento da avaliação.</p><p class="note">Responsável informado: '+esc(reportText(f.vistoriador||'Não informado'))+'</p>';
- $('report').innerHTML=html;show('previewScreen');if(scroll){syncReportSettings();window.scrollTo(0,0)}
+ const cover=coverOverview(safeFields,p)+(compact?'<p class="note">Os itens não preenchidos foram omitidos desta cópia. Isso não significa que foram avaliados ou aprovados. O resumo técnico mantém a contagem de pendências.</p>':'')+'<p class="note">'+esc(cautionFlags().join(' ')||'Resultados refletem apenas os itens registrados; pendências não constituem conformidade.')+'</p>';
+ add('Visão geral da avaliação',cover,'report-cover-sheet');addPhotoPages('Visão geral');
+ const structures=structureItems().map(([g,i],index)=>({g,i,index})).filter(({g,i})=>!compact||checkRecorded(g,i));
+ if(structures.length){const map='<div class="print-map structure-print-map">'+structureSvg(false,compact)+'</div><p class="structure-map-caption">'+esc(getBodyType())+' · Vista superior ilustrativa, frente acima. Pontos aproximados; consulte a lista para os componentes não representados.</p>'+structuralLegend;
+ addTablePages('Mapa estrutural',['Nº','Ponto estrutural','Condição','Observação'],structures.map(({g,i,index})=>[index+1,structureDisplayLabel(i),getCheck(g,i).status,getCheck(g,i).note||'—']),map,13)}
+ addPhotoPages('Estrutura');
+ const paints=paintParts().filter(([id])=>!compact||paintRecorded(id));
+ if(paints.length){const map='<div class="print-map paint-print-map">'+mapSvg(false,compact)+'</div>'+legend;addTablePages('Mapa de pintura',['Peça','Condição','Espessura (µm)','Proteção','Observação'],paints.map(([id,l])=>[l,getPaint(id).status,hasText(getPaint(id).microns)?getPaint(id).microns:'—',getPaint(id).protection,getPaint(id).note||'—']),map,23)}
+ addPhotoPages('Pintura');
+ const fieldRows=fields.filter(([k])=>!(o.hideRenavam&&k==='renavam')&&!(o.hideCustomer&&isCustomerField(k))&&(!compact||k==='body_type'||hasText(f[k]))).map(([k,l])=>[l,k==='body_type'?getBodyType():hasText(f[k])?f[k]:'Não informado']);
+ addTablePages('Dados do veículo e da vistoria',['Campo','Informação'],fieldRows);
+ const pr=plateRows(compact);if(pr.length)addTablePages('Conferência eletrônica das placas',['Item','Resultado'],pr);
+ const sections=Object.entries(groups).filter(([g])=>g!=='histórico'&&!g.startsWith('estrutura')).map(([g,items])=>[g,items.filter(i=>!compact||checkRecorded(g,i))]).filter(([,items])=>items.length);
+ for(const [g,items] of sections)addTablePages(g.charAt(0).toUpperCase()+g.slice(1),['Item','Condição','Observação'],items.map(i=>[i,getCheck(g,i).status||'Não avaliado',getCheck(g,i).note||'—']));
+ addPhotoPages('Identificação');
+ const histories=groups['histórico'].filter(i=>!compact||checkRecorded('histórico',i));
+ if(histories.length||hasText(p.historySource)||hasText(p.historyDate)){const lead=(!compact||hasText(p.historySource)||hasText(p.historyDate))?'<p class="note">Fonte: '+esc(reportText(p.historySource||'Não informada'))+' | Data: '+esc(formatDate(p.historyDate))+'</p>':'';addTablePages('Histórico e consultas',['Item','Resultado','Observação'],histories.map(i=>[i,getCheck('histórico',i).status,getCheck('histórico',i).note||'—']),lead)}
+ addPhotoPages('Consultas e evidências');
+ if(!compact&&!photoLabels.some(l=>photoIncluded(p,l)))add('Registro fotográfico','<p class="note">Nenhuma foto anexada.</p>');
+ const conclusion='<strong class="report-conclusion">'+esc(p.conclusion)+'</strong>';
+ const notes=(!compact||hasText(p.notes))?noteChunks(reportText(p.notes||'Parecer ainda não informado.')):[];
+ if(notes.length)notes.forEach((chunk,i)=>add('Conclusão provisória'+(i?' — continuação':''),(i?'':conclusion)+'<p class="note report-narrative">'+esc(chunk)+'</p>'));
+ else add('Conclusão provisória',conclusion);
+ const scope=(!compact||hasText(p.limitations))?'<p class="note">'+esc(reportText(p.limitations||'Limitações não informadas pelo responsável.'))+'</p>':'';
+ add('Limitações e escopo',scope+'<p class="note">Documento de trabalho, sem emissão definitiva, assinatura digital ou autenticação pública. Não equivale a vistoria oficial, não garante a procedência integral do veículo nem comprova a quilometragem real. Resultados dependem dos pontos acessíveis e das fontes registradas no momento da avaliação.</p><p class="note">Responsável informado: '+esc(reportText(f.vistoriador||'Não informado'))+'</p>');
+ $('report').innerHTML=pages.map((page,i)=>reportPageMarkup(page,i,pages.length,safeFields,code)).join('');show('previewScreen');if(scroll){syncReportSettings();window.scrollTo(0,0)}
 }
 $('new').onclick=startNewRecord;$('search').oninput=renderList;$('reload').onclick=loadRecords;$('back').onclick=()=>{if(step>0){step--;renderStep()}else goList()};$('save').onclick=()=>saveRecord();$('next').onclick=async()=>{if(step<6){step++;renderStep();window.scrollTo(0,0);return}if(!current.payload.fields.marca?.trim()||!current.payload.fields.modelo?.trim()){feedback('Informe a marca e o modelo antes de gerar a prévia.');return}const consulted=groups['histórico'].some(i=>getCheck('histórico',i).status!=='Não consultado');if(consulted&&(!current.payload.historySource.trim()||!current.payload.historyDate)){feedback('Informe a fonte e a data das consultas externas ou marque-as como não consultadas.');return}const plate=plateData();const electronicallyChecked=[plate.front,plate.rear].some(x=>['Dados correspondentes à fonte','Divergência nos dados','Validação indisponível'].includes(x));if(electronicallyChecked&&(!plate.source.trim()||!plate.date)){feedback('Informe fonte e data da conferência eletrônica de placas na etapa Identificação.');return}if(current.payload.conclusion==='Sem apontamentos nos itens avaliados'&&cautionFlags().length){feedback('O parecer sem apontamentos não é compatível com os registros. Reveja a conclusão. '+cautionFlags().join(' '));return}if(demo||dbReady){if(!await saveRecord('prévia'))return}renderReport()};$('editAgain').onclick=()=>show('editorScreen');$('print').onclick=()=>window.print();
 $('gateBack').onclick=e=>{if(window.parent!==window&&typeof window.parent?.closeCautelar==='function'){e.preventDefault();window.parent.closeCautelar()}};
 $('close').onclick=()=>{if(window.parent!==window&&typeof window.parent.closeCautelar==='function')window.parent.closeCautelar();else if(window.canClose())location.href='../'};
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
-async function demoPhotoSample(payload){const toJpeg=async source=>{const img=new Image();img.src=source;await img.decode();const c=document.createElement('canvas'),scale=Math.min(1,650/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);const ctx=c.getContext('2d');ctx.fillStyle='#f3f2ef';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)};try{const [left,right,structure]=await Promise.all([toJpeg(RENDER_HATCH.left.image),toJpeg(RENDER_HATCH.right.image),toJpeg(window.STRUCTURE_RENDERS.car.image)]);const examples=[['Frontal',left],['Traseira',right],['Lateral esquerda',left],['Lateral direita',right],['Frente 45° direita',left],['Traseira 45° esquerda',right],['Frente 45° esquerda',left],['Traseira 45° direita',right],['Painel frontal',structure],['Longarina dianteira esquerda',structure],['Longarina dianteira direita',structure]];for(const [label,image] of examples)payload.photos[label]=image;payload.photoNotes['Frontal']='Imagem ilustrativa para demonstrar o alinhamento das fotos.';payload.photoNotes['Longarina dianteira esquerda']='Exemplo de observação individual. As fotos são mantidas inteiras, inclusive quando a imagem tem orientação vertical.';payload.notes='Demonstração de layout com imagens ilustrativas, não representa uma vistoria real.'}catch(e){payload.notes='Demonstração de layout. Anexe imagens fictícias para testar a galeria.'}}
+async function demoPhotoSample(payload){const toJpeg=async source=>{const img=new Image();img.src=source;await img.decode();const c=document.createElement('canvas'),scale=Math.min(1,650/Math.max(img.naturalWidth,img.naturalHeight));c.width=Math.round(img.naturalWidth*scale);c.height=Math.round(img.naturalHeight*scale);const ctx=c.getContext('2d');ctx.fillStyle='#f3f2ef';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)};try{const [left,right,structure]=await Promise.all([toJpeg(RENDER_HATCH.left.image),toJpeg(RENDER_HATCH.right.image),toJpeg(window.STRUCTURE_RENDERS.car.image)]);const examples=[['Frontal',left],['Traseira',right],['Lateral esquerda',left],['Lateral direita',right],['Frente 45° direita',left],['Traseira 45° esquerda',right],['Frente 45° esquerda',left],['Traseira 45° direita',right],['Painel frontal',structure],['Longarina dianteira esquerda',structure],['Longarina dianteira direita',structure],['Torre dianteira esquerda',structure],['Torre dianteira direita',structure],['Caixa de roda dianteira esquerda',structure],['Caixa de roda dianteira direita',structure],['Corta-fogo',structure],['Para-lama interno esquerdo',structure],['Para-lama interno direito',structure],['Pneus e rodas',left]];for(const [label,image] of examples)payload.photos[label]=image;payload.photoNotes['Frontal']='Imagem ilustrativa para demonstrar o alinhamento das fotos.';payload.photoNotes['Longarina dianteira esquerda']='Exemplo de observação individual. As fotos são mantidas inteiras, inclusive quando a imagem tem orientação vertical.';payload.notes='Demonstração de layout com imagens ilustrativas, não representa uma vistoria real.'}catch(e){payload.notes='Demonstração de layout. Anexe imagens fictícias para testar a galeria.'}}
 async function init(){if(demo){$('gate').hidden=true;$('app').hidden=false;notice('notice','Demonstração: utilize somente dados fictícios. Alterações ficam na memória até a página ser recarregada.');if(folderVehicleId){vehicles=[{id:'demo-vehicle',marca:'Toyota',modelo:'Hilux',versao:'Demonstração',placa:'TESTE',ano_fabricacao:2025,ano_modelo:2025,cor:'Prata',quilometragem:15000,combustivel:'Diesel'},{id:'demo-other',marca:'Veículo',modelo:'Outro exemplo'}];const sample=importStockVehicle(fresh(),vehicles[0]);sample.fields.body_type='Picape cabine dupla (4 portas)';records=[{id:uuid(),status:'rascunho',payload:sample},{id:uuid(),status:'rascunho',payload:importStockVehicle(fresh(),vehicles[1])}];renderList();return}renderList();if(new URLSearchParams(location.search).get('relatorio')==='1'){const payload=fresh();Object.assign(payload.fields,{marca:'Veículo',modelo:'Demonstração',cliente:'Cliente Exemplo',renavam:'00000000000',body_type:'Hatch'});payload.checks['identificação veicular|Gravação do chassi']={status:'Conforme',note:'Exemplo de item preenchido'};payload.painting.hood={status:'Repintura',microns:'260',note:'Exemplo de avaliação'};payload.conclusion='Com apontamentos';if(params.get('fotos')==='1')await demoPhotoSample(payload);openRecord({id:uuid(),status:'rascunho',payload});renderReport();return}const requested=new URLSearchParams(location.search).get('modelo');const testBody=({coupe:'Coupé',single:'Picape cabine simples (2 portas)',double:'Picape cabine dupla (4 portas)',car:'Sedã'})[requested]||null;if(testBody){const payload=fresh();payload.fields.body_type=testBody;openRecord({id:uuid(),status:'rascunho',payload});step=new URLSearchParams(location.search).get('estrutura')==='1'?2:3;renderStep()}return}try{if(window.parent===window)throw new Error('Abra este módulo pelo menu do painel após entrar.');client=window.parent.zClient;if(!client)throw new Error('Entre no painel para acessar o módulo.');const {data,error}=await client.auth.getUser();if(error||!data?.user)throw new Error('Sessão não confirmada. Entre novamente.');user=data.user;await loadVehicles();if(folderVehicleId&&!folderVehicle())throw new Error('Não foi possível confirmar este veículo como parte do seu estoque.');$('gate').hidden=true;$('app').hidden=false;await loadRecords()}catch(e){$('gate').querySelector('h2').textContent='Acesso restrito';$('gateMessage').textContent=e.message||'Não foi possível confirmar a sessão.'}}
 init();
 </script>
 </body>
 </html>
+
 
 
 
