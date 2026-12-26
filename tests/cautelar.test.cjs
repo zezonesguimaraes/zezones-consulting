@@ -211,3 +211,24 @@ assert.equal(await result("saveRecord('prévia')"),true);assert.equal(result('re
 
 
 
+
+// Compact report: preserve registered statuses/readings while suppressing empty optional columns.
+result('reportOptions=customerReportDefaults()');
+assert.ok(!result("reportTable(['Item','Condição','Observação'],[['Chassi','Conforme','—'],['Vidro','Conforme','']])").includes('Observação'));
+assert.ok(result("reportTable(['Item','Condição','Observação'],[['Chassi','Conforme','—'],['Vidro','Apontamento','Risco']])").includes('Risco'));
+assert.ok(result("reportTable(['Peça','Espessura (µm)'],[['Capô','0']])").includes('<td>0</td>'));
+assert.ok(!result("reportTable(['Peça','Condição','Proteção'],[['Capô','Original','Não informado']])").includes('Proteção'));
+// Exercise the section packing with a synthetic layout measurement.
+const packSource=script.slice(script.indexOf('function packReportPages('),script.indexOf('function renderReport('));
+let mounted=false,removed=false;
+const sheetProbe={setAttribute(){},remove(){removed=true},set innerHTML(s){this.html=s},get firstElementChild(){return {getBoundingClientRect:()=>({height:(this.html.match(/class="report-page-section"/g)||[]).length*310})}}};
+const packCtx=vm.createContext({document:{createElement:()=>sheetProbe,body:{appendChild(){mounted=true}}},esc:String,reportPageMarkup:p=>p.body});
+vm.runInContext(packSource,packCtx);
+const packed=vm.runInContext("packReportPages([{title:'A',body:'alpha'},{title:'B',body:'beta'},{title:'C',body:'gamma'},{title:'D',body:'delta'},{title:'Fotos',body:'image',kind:'report-photo-sheet'}],{},'id')",packCtx);
+assert.equal(packed.length,3);
+assert.ok(packed[0].body.includes('alpha')&&packed[0].body.includes('beta'));
+assert.ok(packed[1].body.includes('gamma')&&packed[1].body.includes('delta'));
+assert.ok(packed[2].body.includes('image'));
+assert.ok(mounted&&removed);
+assert.ok(source.includes('min-height:0!important;height:auto!important')&&source.includes('break-before:page;page-break-before:always'));
+console.log('PASS: compact report sections, optional columns and print pagination safeguards');
