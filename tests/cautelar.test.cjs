@@ -295,6 +295,29 @@ tir("step=0;renderStep();openPhotoCategory('Visão geral')");
 assert.equal(tir('step'),5);assert.equal(tir('photoReturnStep'),0);assert.equal(tir('photoCategoryLabels().length'),10);
 assert.ok(tireEls.stepContent.innerHTML.includes('Fotos do veículo (10)'));
 assert.equal(tir("photoGroups['Visão geral'].filter(l=>isPhoto(current.payload.photos[l])).length"),1);
+// Unified palette: all non-original paint conditions are red, original/conforming blue.
+assert.equal(tir("meshColors.Original"),'#3478ce');
+assert.equal(tir("componentColors.Conforme"),'#3478ce');
+for(const status of ['Repintura','Reparo','Substituída'])assert.equal(tir('meshColors['+JSON.stringify(status)+']'),'#d14650');
+assert.equal(tir("componentColors.Apontamento"),'#d14650');
+assert.equal(tir("componentColors['Não conforme']"),'#d14650');
+assert.equal(tir("JSON.stringify(renderTints.Repintura)===JSON.stringify(renderTints.Reparo)&&JSON.stringify(renderTints.Reparo)===JSON.stringify(renderTints.Substituída)"),true);
+assert.ok(tir("legend.includes('Original / conforme')&&legend.includes('Repintura / reparo / substituição')&&!legend.includes('#cb9a3d')"));
+tir("const beforeBlue=structuredClone(current);current.payload.fields.body_type='Picape cabine dupla (4 portas)';current.payload.painting.hood={status:'Repintura'}");
+assert.ok(tir(`vehicleMesh('left',false,true).includes('data-part="hood" data-status="Repintura"')&&vehicleMesh('right',false,true).includes('data-part="hood" data-status="Repintura"')`));
+assert.ok(tir("componentAvailable('arch-fl')"));
+assert.equal(tir("setComponent('arch-fl','status','Apontamento')"),true);
+tir("setComponent('arch-fl','note','Moldura riscada');step=3;renderStep();selectMapComponent('arch-fl')");
+assert.ok(tireEls.partForm.innerHTML.includes('Moldura da caixa de roda')&&!tireEls.partForm.innerHTML.includes('Espessura'));
+assert.ok(tir("trimRows().some(r=>r[2]==='Moldura riscada')"));
+assert.ok(tir("reviewFindings().some(r=>r.category==='Acabamentos externos'&&r.status==='Apontamento')"));
+tir('reportPreset(true);renderReport()');
+assert.ok(tireEls.report.innerHTML.includes('Acabamentos externos')&&tireEls.report.innerHTML.includes('Moldura riscada'));
+assert.ok(!tireEls.report.innerHTML.includes('Moldura da caixa de roda traseira direita'));
+tir("current.payload.fields.body_type='Sedã'");
+assert.ok(!tir("componentAvailable('arch-rr')"));
+tir("current=beforeBlue;activeComponent=null;reportOptions=customerReportDefaults()");
+console.log('PASS: unified blue/red palette, matching hood in both angles, separate optional trim assessment');
 // External component selection is independent from painting, with legacy compatibility.
 tir("delete current.payload.components");
 assert.equal(tir("getComponent('wheel-fl').type"),'Não informado');
@@ -319,6 +342,9 @@ for(const body of tir('BODY_TYPES')){
  const left=tir("vehicleMesh('left',true)"),right=tir("vehicleMesh('right',true)");
  for(const id of ['pillarL','mirrorL','rockerL'])assert.ok(left.includes('data-part="'+id+'"'),body+' '+id);
  for(const id of ['pillarR','mirrorR','rockerR'])assert.ok(right.includes('data-part="'+id+'"'),body+' '+id);
+ assert.ok(right.includes('data-part="hood"')&&right.includes('data-component="headR"')&&left.includes('data-component="tailL"'));
+ assert.ok(left.includes('data-component="auxL"')&&left.includes('data-component="trimL"')&&right.includes('data-component="trimR"'));
+
  assert.ok(left.includes('clipPath id="vr-interactive-left-component-headL"')&&left.includes('fill-opacity=".16"'));
  assert.ok(!left.includes('stroke-dasharray="5 4"'));
  for(const id of ['headL','headR','grille','tire-fl','wheel-fl','tire-rl','wheel-rl'])assert.ok(left.includes('data-component="'+id+'"'),body+' '+id);
