@@ -342,8 +342,13 @@ function setTire(id,key,value){
  current.payload.tires??={};current.payload.tires[id]={...getTire(id),[key]:key==='tread'?raw.replace(',','.'):String(value??'').slice(0,key==='note'?500:80)};
  change();return true;
 }
-function tireRows(onlyFilled=true){
- return tirePositions.filter(([id])=>!onlyFilled||tireRecorded(id)).map(([id,label])=>{const t=getTire(id);return [label,t.status,t.brand,t.size,t.dot,t.tread===''?'':String(t.tread).replace('.',','),t.note]});
+function tireDetail(id){
+ const t=getTire(id);
+ // Keep technical details even if the visual condition is conforming, including zero readings.
+ return ['Apontamento','Não conforme','Sem acesso'].includes(t.status)||tireFields.slice(1).some(k=>hasText(t[k]));
+}
+function tireRows(onlyFilled=true,onlyDetails=false){
+ return tirePositions.filter(([id])=>(!onlyFilled||tireRecorded(id))&&(!onlyDetails||tireDetail(id))).map(([id,label])=>{const t=getTire(id);return [label,t.status,t.brand,t.size,t.dot,t.tread===''?'':String(t.tread).replace('.',','),t.note]});
 }
 function getComponent(id,p=current.payload){
  const c=p.components?.[id]||{};
@@ -434,6 +439,27 @@ const structureCoords={
 'Coluna A esquerda':[80,146],'Coluna A direita':[220,146],'Coluna B esquerda':[80,211],'Coluna B direita':[220,211],'Coluna C esquerda':[80,276],'Coluna C direita':[220,276],'Caixa de ar esquerda':[48,211],'Caixa de ar direita':[252,211],'Assoalho':[150,228],'Estrutura do teto':[150,164],'Quadro porta dianteira esquerda':[104,177],'Quadro porta dianteira direita':[196,177],'Quadro porta traseira esquerda':[104,248],'Quadro porta traseira direita':[196,248],
 'Longarina traseira esquerda':[103,318],'Longarina traseira direita':[197,318],'Caixa de roda traseira esquerda':[43,302],'Caixa de roda traseira direita':[257,302],'Painel traseiro':[150,380],'Assoalho do porta-malas':[150,304],'Torre traseira esquerda':[65,337],'Torre traseira direita':[235,337],'Lateral traseira interna esquerda':[90,357],'Lateral traseira interna direita':[210,357],'Caixa de estepe':[150,351]};
 const structureItems=()=>Object.keys(groups).filter(g=>g.startsWith('estrutura')).flatMap(g=>groups[g].map(i=>[g,i]));
+const compactCheckGroups=['identificação veicular','vidros','cintos de segurança'];
+const displayCheckGroup=g=>g.charAt(0).toUpperCase()+g.slice(1);
+function compactDetail(g,i){const c=getCheck(g,i);return ['Apontamento','Não conforme','Sem acesso'].includes(c.status)||hasText(c.note)}
+function compactConditionSummary(statuses){
+ const counts=categoryCounts(statuses),unassessed=statuses.filter(x=>x==='Não avaliado').length,inaccessible=statuses.filter(x=>x==='Sem acesso').length;
+ if(!statuses.length||unassessed===statuses.length)return 'Nenhum item classificado.';
+ if(counts.ok===statuses.length)return 'Todos os '+counts.ok+' itens classificados como conformes.';
+ const parts=[];
+ if(counts.ok)parts.push(counts.ok+(counts.ok===1?' conforme':' conformes'));
+ if(counts.flag)parts.push(counts.flag+(counts.flag===1?' com apontamento':' com apontamentos'));
+ if(inaccessible)parts.push(inaccessible+' sem acesso');
+ if(unassessed)parts.push(unassessed+(unassessed===1?' não avaliado':' não avaliados'));
+ if(counts.na)parts.push(counts.na+' N.A.');
+ return parts.join(' · ')+'.';
+}
+function compactIdentification(){
+ const recorded=compactCheckGroups.some(g=>groups[g].some(i=>checkRecorded(g,i)));
+ const summary=compactCheckGroups.map(g=>[displayCheckGroup(g),compactConditionSummary(groups[g].map(i=>getCheck(g,i).status))]);
+ const details=compactCheckGroups.flatMap(g=>groups[g].filter(i=>compactDetail(g,i)).map(i=>[displayCheckGroup(g),i,getCheck(g,i).status,getCheck(g,i).note||'—']));
+ return {recorded,summary,details};
+}
 function structuralDetail(g,i){const c=getCheck(g,i);return structuralFlags.includes(c.status)||hasText(c.note)}
 function structuralAssessment(){
  const items=structureItems(),counts=categoryCounts(items.map(([g,i])=>getCheck(g,i).status)),unassessed=items.filter(([g,i])=>getCheck(g,i).status==='Não avaliado').length,inaccessible=items.filter(([g,i])=>getCheck(g,i).status==='Sem acesso').length;
@@ -685,7 +711,7 @@ function renderReport(scroll=true){
  add('Visão geral da avaliação',cover,'report-cover-sheet');
  const fieldRows=fields.filter(([k])=>!(o.hideRenavam&&k==='renavam')&&!(o.hideCustomer&&isCustomerField(k))&&(!compact||k==='body_type'||hasText(f[k]))).map(([k,l])=>[l,k==='body_type'?getBodyType():hasText(f[k])?f[k]:'Não informado']);
  addTablePages('Dados do veículo e da vistoria',['Campo','Informação'],fieldRows);
- const findings=reviewFindings().filter(r=>!compact||!r.category.startsWith('estrutura'));if(findings.length)addTablePages('Apontamentos e limitações registrados',['Categoria','Item','Condição','Observação'],findings.map(r=>[r.category,r.item,r.status,r.note]),'<p class="note">Consolidação dos registros informados pelo avaliador. Não é classificação automática de risco.</p>');
+ const findings=reviewFindings().filter(r=>!compact||(!r.category.startsWith('estrutura')&&!compactCheckGroups.includes(r.category)&&r.category!=='Pneus'));if(findings.length)addTablePages('Apontamentos e limitações registrados',['Categoria','Item','Condição','Observação'],findings.map(r=>[r.category,r.item,r.status,r.note]),'<p class="note">Consolidação dos registros informados pelo avaliador. Não é classificação automática de risco.</p>');
  const assessment=structuralAssessment(),structureNote=reportText(p.structureNote||'');
  if(compact){
   const details=structureItems().filter(([g,i])=>structuralDetail(g,i));
@@ -704,12 +730,25 @@ function renderReport(scroll=true){
  const hasMapComponents=mapComponentPositions.some(([id])=>mapComponentRecorded(id)&&!id.endsWith('spare'));
  if(paints.length||hasMapComponents){const map='<div class="print-map paint-print-map">'+mapSvg(false,compact)+'</div>'+legend;addTablePages(paints.length?'Mapa de pintura':'Mapa visual de componentes',['Peça','Condição','Espessura (µm)','Proteção','Observação'],paints.map(([id,l])=>[l,getPaint(id).status,paintReadingSummary(id),getPaint(id).protection,getPaint(id).note||'—']),map,23)}
 
- const tr=tireRows(true);if(tr.length)addTablePages('Avaliação dos pneus',['Posição','Condição','Marca / modelo','Medida','DOT','Sulco (mm)','Observação'],tr);
+ const tireHead=['Posição','Condição','Marca / modelo','Medida','DOT','Sulco (mm)','Observação'];
+ if(compact){
+  if(tirePositions.some(([id])=>tireRecorded(id))){
+   const lead='<p class="note">'+esc(compactConditionSummary(tirePositions.map(([id])=>getTire(id).status)))+'</p>';
+   addTablePages('Avaliação dos pneus',tireHead,tireRows(true,true),lead);
+  }
+ }else{const tr=tireRows(true);if(tr.length)addTablePages('Avaliação dos pneus',tireHead,tr);}
  const lighting=componentRows(false);if(lighting.length)addTablePages('Faróis, grade e lanternas',['Componente','Condição','Observação'],lighting);
  const wheels=componentRows(true);if(wheels.length)addTablePages('Avaliação das rodas',['Posição','Condição','Tipo de roda','Observação'],wheels);
  const trims=trimRows();if(trims.length)addTablePages('Acabamentos externos',['Componente','Condição','Observação'],trims);
  const pr=plateRows(compact);if(pr.length)addTablePages('Conferência eletrônica das placas',['Item','Resultado'],pr);
- const sections=Object.entries(groups).filter(([g])=>g!=='histórico'&&!g.startsWith('estrutura')).map(([g,items])=>[g,items.filter(i=>(!compact&&g!=='verificações visuais complementares')||checkRecorded(g,i))]).filter(([,items])=>items.length);
+ if(compact){
+  const id=compactIdentification();
+  if(id.recorded){
+   const lead=reportTable(['Categoria','Resumo'],id.summary);
+   addTablePages('Identificação, vidros e cintos de segurança',['Categoria','Item','Condição','Observação'],id.details,lead);
+  }
+ }
+ const sections=Object.entries(groups).filter(([g])=>g!=='histórico'&&!g.startsWith('estrutura')&&(!compact||!compactCheckGroups.includes(g))).map(([g,items])=>[g,items.filter(i=>(!compact&&g!=='verificações visuais complementares')||checkRecorded(g,i))]).filter(([,items])=>items.length);
  for(const [g,items] of sections)addTablePages(g.charAt(0).toUpperCase()+g.slice(1),['Item','Condição','Observação'],items.map(i=>[i,getCheck(g,i).status||'Não avaliado',getCheck(g,i).note||'—']));
 
  const histories=groups['histórico'].filter(i=>!compact||checkRecorded('histórico',i));

@@ -295,6 +295,24 @@ tir("step=0;renderStep();openPhotoCategory('Visão geral')");
 assert.equal(tir('step'),5);assert.equal(tir('photoReturnStep'),0);assert.equal(tir('photoCategoryLabels().length'),10);
 assert.ok(tireEls.stepContent.innerHTML.includes('Fotos do veículo (10)'));
 assert.equal(tir("photoGroups['Visão geral'].filter(l=>isPhoto(current.payload.photos[l])).length"),1);
+// Consolidated client identification/safety and tire summaries retain exceptions and measurements.
+tir("const beforeCompact=structuredClone(current);current.payload.checks={};current.payload.tires={};for(const g of compactCheckGroups)for(const i of groups[g])current.payload.checks[g+'|'+i]={status:'Conforme',note:''};for(const [id] of tirePositions)setTire(id,'status','Conforme');reportPreset(true);renderReport()");
+let compactHtml=tireEls.report.innerHTML;
+assert.ok(compactHtml.includes('Identificação, vidros e cintos de segurança')&&compactHtml.includes('Avaliação dos pneus'));
+assert.ok(compactHtml.includes('Todos os 7 itens classificados como conformes.')&&compactHtml.includes('Todos os 8 itens classificados como conformes.')&&compactHtml.includes('Todos os 5 itens classificados como conformes.'));
+assert.ok(!compactHtml.includes('<td>Gravação do chassi</td>')&&!compactHtml.includes('<td>Para-brisa</td>')&&!compactHtml.includes('<td>Dianteiro esquerdo</td>'));
+tir("current.payload.checks['vidros|Para-brisa']={status:'Apontamento',note:'Trinca <teste>'};current.payload.checks['identificação veicular|Gravação do motor']={status:'Sem acesso',note:'Sem acesso à gravação'};delete current.payload.checks['cintos de segurança|Dianteiro esquerdo'];setTire('fl','tread','0');setTire('rr','status','Apontamento');setTire('rr','note','Desgaste observado');renderReport()");
+compactHtml=tireEls.report.innerHTML;
+assert.ok(compactHtml.includes('<td>Para-brisa</td>')&&compactHtml.includes('Trinca &lt;teste&gt;')&&compactHtml.includes('<td>Gravação do motor</td>')&&compactHtml.includes('Sem acesso à gravação'));
+assert.ok(compactHtml.includes('1 não avaliado')&&compactHtml.includes('1 sem acesso')&&compactHtml.includes('1 com apontamento'));
+assert.ok(compactHtml.includes('<td>0</td>')&&compactHtml.includes('Desgaste observado')&&compactHtml.includes('<td>Traseiro direito</td>'));
+assert.ok(!compactHtml.includes('<td>Gravação do chassi</td>')&&!compactHtml.includes('<td>Dianteiro direito</td>'));
+assert.equal((compactHtml.match(/Trinca &lt;teste&gt;/g)||[]).length,1);
+assert.equal((compactHtml.match(/Desgaste observado/g)||[]).length,1);
+tir('reportPreset(false);renderReport()');
+assert.ok(tireEls.report.innerHTML.includes('<td>Gravação do chassi</td>')&&tireEls.report.innerHTML.includes('<td>Para-brisa</td>')&&tireEls.report.innerHTML.includes('<td>Dianteiro direito</td>'));
+tir("current=beforeCompact;reportOptions=customerReportDefaults();reportPreset(true)");
+console.log('PASS: summarized identification, glass, belt and tire conformity; exceptions, readings and detailed internal view preserved');
 // Unified palette: all non-original paint conditions are red, original/conforming blue.
 assert.equal(tir("meshColors.Original"),'#3478ce');
 assert.equal(tir("componentColors.Conforme"),'#3478ce');
