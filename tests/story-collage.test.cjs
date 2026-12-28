@@ -17,7 +17,7 @@ for(let i=0;i<3;i++){const [image,sx,sy,sw,sh,dx,dy,dw,dh]=calls[i];assert.equal
 assert.throws(()=>paint(canvas,slots.slice(0,2)),/três/);
 assert.throws(()=>paint(canvas,[slots[0],slots[1],{}]),/três/);
 assert.match(html,/value="square"/);assert.match(html,/value="story"/);assert.match(html,/value="story-collage"/);
-assert.match(html,/src="\.\/story-collage.js\?v=3"/);
+assert.match(html,/src="\.\/story-collage.js\?v=4"/);
 assert.match(html,/if\(epoch!==artRenderEpoch\)return/);
 const js=fs.readFileSync(require('node:path').join(__dirname,'../login/story-collage.js'),'utf8');
 assert.doesNotMatch(js,/\.upload\(|instagram-publicar|\.insert\(|\.update\(/);
@@ -26,10 +26,11 @@ console.log('PASS: 1080x1920, three contiguous 640px bands, exact cover crop, op
 
 const data=artDetails({marca:'Toyota',modelo:'Corolla',versao:'Altis Hybrid',ano_fabricacao:2023,ano_modelo:2024,quilometragem:35600,preco:149900,whatsapp:'5534998779808'});
 assert.equal(data.year,'2023/2024');assert.equal(data.km,'35.600 km');assert.match(data.price,/149.900,00/);assert.equal(data.contact,'(34) 99877-9808');
-const texts=[],rects=[];
-const ctx={createLinearGradient:()=>({addColorStop(){}}),fillRect:(...a)=>rects.push(a),measureText:t=>({width:t.length*35}),fillText:(...a)=>texts.push(a)};
+const texts=[],rects=[],fonts=[];
+const ctx={createLinearGradient:()=>({addColorStop(){}}),fillRect:(...a)=>rects.push(a),measureText:t=>({width:t.length*35}),fillText:(...a)=>{texts.push(a);fonts.push(ctx.font);}};
 overlay(ctx,data);
 assert.deepEqual(texts.slice(0,3).map(t=>t[0]),['TOYOTA','COROLLA','ALTIS HYBRID']);
+assert.match(fonts[0],/36px/);assert.match(fonts[1],/60px/);assert.match(fonts[4],/49px/);
 assert.ok(texts.some(t=>t[0].includes('149.900,00')));assert.ok(texts.every(t=>t[1]===72&&t[2]>=1280&&t[2]<1850));
 assert.ok(rects[0][1]>=1280);
 assert.ok(texts[0][2]>=1510);assert.ok(texts.at(-1)[2]>=1800);

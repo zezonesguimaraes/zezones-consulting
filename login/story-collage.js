@@ -18,16 +18,16 @@
   function overlay(ctx,info){
     if(!info||info.enabled===false)return;
     const lines=[
-      [info.brand,40,'#ffffff',700,true],
-      [info.model,66,'#ffffff',800,true],
-      [info.showVersion!==false&&info.version,34,'#d5ac72',700,true],
-      [[info.showYear!==false&&info.year,info.showKm!==false&&info.km].filter(Boolean).join('  •  '),30,'#ffffff',600,false],
-      [info.showPrice!==false&&info.price,54,'#d5ac72',800,false],
-      [info.extra,27,'#ffffff',600,false],
-      [info.contact,25,'#ffffff',600,false]
+      [info.brand,36,'#ffffff',700,true],
+      [info.model,60,'#ffffff',800,true],
+      [info.showVersion!==false&&info.version,31,'#d5ac72',700,true],
+      [[info.showYear!==false&&info.year,info.showKm!==false&&info.km].filter(Boolean).join('  •  '),27,'#ffffff',600,false],
+      [info.showPrice!==false&&info.price,49,'#d5ac72',800,false],
+      [info.extra,25,'#ffffff',600,false],
+      [info.contact,23,'#ffffff',600,false]
     ].filter(([v])=>String(v||'').trim());
     if(!lines.length)return;
-    const gap=8,total=lines.reduce((n,l)=>n+l[1]+gap,0),bottom=1850,first=bottom-total;
+    const gap=7,total=lines.reduce((n,l)=>n+l[1]+gap,0),bottom=1850,first=bottom-total;
     const gradient=ctx.createLinearGradient(0,Math.max(1280,first-90),0,1920);
     gradient.addColorStop(0,'rgba(0,0,0,0)');gradient.addColorStop(.48,'rgba(8,8,10,.60)');gradient.addColorStop(1,'rgba(8,8,10,.86)');
     ctx.fillStyle=gradient;ctx.fillRect(0,Math.max(1280,first-90),1080,1920-Math.max(1280,first-90));
