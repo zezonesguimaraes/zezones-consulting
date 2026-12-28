@@ -542,6 +542,9 @@ $("form").addEventListener("submit",async e=>{
       <a id="detailWhatsapp" class="wa-detail" target="_blank" rel="noopener">WhatsApp</a>
     </div>
   </div>
+  <section id="detailSaleStatus" style="display:none;margin-top:16px;padding:14px;border:1px solid #635039;border-radius:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div id="detailSaleBadge"></div><button id="detailSaleBtn" type="button" class="secondary" style="margin:0">Marcar vendido</button></div>
+  </section>
   <section id="detailPrivateReports" style="display:none;margin-top:22px;padding:16px;border:1px solid #635039;border-radius:12px;background:#191714">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
       <div><h3 style="margin:0 0 6px;color:#e7c590">Laudos cautelares</h3><p style="margin:0;color:#aaa;font-size:13px">Pasta interna do veículo. Os laudos não aparecem no anúncio público e só são enviados quando você exportar o PDF.</p></div>
@@ -586,6 +589,42 @@ $("form").addEventListener("submit",async e=>{
 (function(){
  const $=id=>document.getElementById(id);
  let editingVehicleId=null;
+ const pendingVehicleSales=new Set();
+ function vehicleStatusBadge(v){
+   const sold=v.status==='vendido';
+   const label=sold?'VENDIDO':v.status==='ativo'?'ATIVO':(v.status||'Sem status');
+   return '<span style="display:inline-block;font-size:11px;font-weight:700;padding:5px 9px;border-radius:5px;letter-spacing:.5px;color:'+(sold?'#ffb0a6':v.status==='ativo'?'#a8dbb5':'#e7c590')+';background:'+(sold?'#492525':v.status==='ativo'?'#20382a':'#33291d')+'">'+escapeHtml(label)+'</span>';
+ }
+ function saleActionLabel(status){return status==='vendido'?'Reativar anúncio':'Marcar vendido';}
+ function saleActionButton(v,userId){
+   if(String(v.user_id)!==String(userId)||!['ativo','vendido'].includes(v.status))return '';
+   return '<button type="button" class="mini-btn saleStatusBtn" data-id="'+escapeHtml(v.id)+'" data-target="'+(v.status==='vendido'?'ativo':'vendido')+'"'+(pendingVehicleSales.has(String(v.id))?' disabled':'')+'>'+saleActionLabel(v.status)+'</button>';
+ }
+ function bindSaleActions(container){
+   container.querySelectorAll('.saleStatusBtn').forEach(btn=>btn.addEventListener('click',()=>setVehicleSaleStatus(btn.dataset.id,btn.dataset.target)));
+ }
+ async function setVehicleSaleStatus(vehicleId,target){
+   const id=String(vehicleId||'');
+   if(!id||!['ativo','vendido'].includes(target)||pendingVehicleSales.has(id))return;
+   const expected=target==='vendido'?'ativo':'vendido';
+   const message=target==='vendido'?'Marcar como vendido? O veículo sairá da vitrine dos clientes e o link público ficará indisponível. Cadastro, fotos e laudos serão mantidos.':'Reativar anúncio? O veículo e seu link voltarão a ficar disponíveis aos clientes.';
+   if(!confirm(message+'\n\nEsta alteração afeta a base de veículos conectada, inclusive em uma prévia compartilhada com a produção.'))return;
+   pendingVehicleSales.add(id);
+   const matchingButtons=()=>Array.from(document.querySelectorAll('.saleStatusBtn')).filter(btn=>btn.dataset.id===id);
+   matchingButtons().forEach(btn=>btn.disabled=true);
+   const detailButton=$('detailSaleBtn');
+   if($('vehicleDetailPanel').dataset.reportVehicle===id)detailButton.disabled=true;
+   try{
+     const {data:{user},error:authError}=await window.zClient.auth.getUser();
+     if(authError||!user)throw new Error('Sua sessão expirou. Entre novamente.');
+     const {data,error}=await window.zClient.from('veiculos').update({status:target}).eq('id',id).eq('user_id',user.id).eq('status',expected).select('id,status').single();
+     if(error||!data||data.status!==target)throw new Error(error?.message||'O status não foi alterado. Atualize a lista e tente novamente.');
+     pendingVehicleSales.delete(id);
+     await loadVehicles();
+     if($('vehicleDetailPanel').style.display!=='none'&&$('vehicleDetailPanel').dataset.reportVehicle===id)await openVehicleDetail(id);
+   }catch(err){alert('Não foi possível alterar o status: '+(err.message||err));}
+   finally{pendingVehicleSales.delete(id);matchingButtons().forEach(btn=>btn.disabled=false);if($('vehicleDetailPanel').dataset.reportVehicle===id)detailButton.disabled=false;}
+ }
  function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));}
  async function loadVehicles(){
    const listEl=$('vehicleList');
@@ -605,7 +644,7 @@ $("form").addEventListener("submit",async e=>{
      }
 
      const rows=data||[];
-     const active=rows.filter(v=>(v.status||'ativo')==='ativo');
+     const active=rows.filter(v=>v.status==='ativo');
      $('statVehicles').textContent=rows.length;
      $('statActive').textContent=active.length;
 
@@ -622,7 +661,7 @@ $("form").addEventListener("submit",async e=>{
        const km=v.quilometragem!=null?Number(v.quilometragem).toLocaleString('pt-BR')+' km':'';
        const price=v.preco!=null?Number(v.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
        const plate=v.placa?String(v.placa).trim().toUpperCase():'';
-       return '<div class="vehicle-row"><div><div class="vehicle-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+' '+escapeHtml(v.versao||'')+'</div><div class="vehicle-meta">'+escapeHtml(years)+(km?' • '+escapeHtml(km):'')+(price?' • '+escapeHtml(price):'')+(plate?' • <span class="vehicle-plate">PLACA: '+escapeHtml(plate)+'</span>':'')+'</div></div><div class="vehicle-actions"><div style="color:#c99a52;font-size:12px;">'+escapeHtml(v.status||'ativo')+'</div><button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">📸 Fotos</button><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">👁️ Ficha do veículo</button>'+(String(v.user_id)===String(user.id)?'<button type="button" class="mini-btn privateReportBtn" data-id="'+escapeHtml(v.id)+'">🔒 Laudos</button>':'')+'<button type="button" class="mini-btn publicBtn" data-id="'+v.id+'">🔗 Link público</button><button type="button" class="mini-btn editBtn" data-id="'+v.id+'">✏️ Editar</button><button type="button" class="mini-btn deleteVehicleBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">🗑️ Excluir</button></div></div>';
+       return '<div class="vehicle-row"><div><div class="vehicle-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+' '+escapeHtml(v.versao||'')+'</div><div class="vehicle-meta">'+escapeHtml(years)+(km?' • '+escapeHtml(km):'')+(price?' • '+escapeHtml(price):'')+(plate?' • <span class="vehicle-plate">PLACA: '+escapeHtml(plate)+'</span>':'')+'</div></div><div class="vehicle-actions">'+vehicleStatusBadge(v)+'<button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">📸 Fotos</button><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">👁️ Ficha do veículo</button>'+(String(v.user_id)===String(user.id)?'<button type="button" class="mini-btn privateReportBtn" data-id="'+escapeHtml(v.id)+'">🔒 Laudos cautelares</button>':'')+saleActionButton(v,user.id)+(v.status==='ativo'?'<button type="button" class="mini-btn publicBtn" data-id="'+escapeHtml(v.id)+'">🔗 Link público</button>':'')+'<button type="button" class="mini-btn editBtn" data-id="'+v.id+'">✏️ Editar</button><button type="button" class="mini-btn deleteVehicleBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">🗑️ Excluir</button></div></div>';
      }).join(''):'<div style="color:#888;">Nenhum veículo cadastrado ainda.</div>';
 
      document.querySelectorAll('.photoBtn').forEach(btn=>btn.addEventListener('click',()=>openPhotos(btn.dataset.id,btn.dataset.name)));
@@ -632,14 +671,15 @@ $("form").addEventListener("submit",async e=>{
      document.querySelectorAll('.editBtn').forEach(btn=>btn.addEventListener('click',()=>editVehicle(btn.dataset.id)));
      document.querySelectorAll('.deleteVehicleBtn').forEach(btn=>btn.addEventListener('click',()=>deleteVehicle(btn.dataset.id,btn.dataset.name)));
 
-     await loadCatalog(rows);
+     bindSaleActions(listEl);
+     await loadCatalog(rows,user.id);
    }catch(err){
      console.error('Erro ao carregar veículos:',err);
      listEl.innerHTML='<div style="color:#d99;">Não foi possível carregar os veículos: '+escapeHtml(err.message||'erro desconhecido')+'</div>';
    }
  }
 
- async function loadCatalog(rows){
+ async function loadCatalog(rows,userId){
    const grid=$('catalogGrid'), count=$('catalogCount');
    if(!grid)return;
    const list=rows||[];
@@ -655,11 +695,13 @@ $("form").addEventListener("submit",async e=>{
      const km=v.quilometragem!=null?Number(v.quilometragem).toLocaleString('pt-BR')+' km':'';
      const price=v.preco!=null?Number(v.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'Preço sob consulta';
      const imageHtml=p?'<img class="catalog-photo" src="'+escapeHtml(p.url)+'" alt="'+escapeHtml(v.marca+' '+v.modelo)+'">':'<div class="catalog-photo" style="display:flex;align-items:center;justify-content:center;color:#666;">Sem foto</div>';
-     return '<article class="catalog-card">'+imageHtml+'<div class="catalog-body"><div class="catalog-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+'</div><div class="catalog-meta">'+escapeHtml(v.versao||'')+(years?' • '+escapeHtml(years):'')+(km?' • '+escapeHtml(km):'')+'</div><div class="catalog-price">'+escapeHtml(price)+'</div><div class="catalog-actions"><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">Ver anúncio</button><button type="button" class="mini-btn publicBtn" data-id="'+v.id+'">Link público</button><button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">Fotos</button></div></div></article>';
+     return '<article class="catalog-card">'+imageHtml+'<div class="catalog-body"><div class="catalog-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+'</div><div class="catalog-meta">'+escapeHtml(v.versao||'')+(years?' • '+escapeHtml(years):'')+(km?' • '+escapeHtml(km):'')+'</div><div class="catalog-price">'+escapeHtml(price)+'</div>'+vehicleStatusBadge(v)+'<div class="catalog-actions"><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">Ficha do veículo</button>'+(v.status==='ativo'?'<button type="button" class="mini-btn publicBtn" data-id="'+escapeHtml(v.id)+'">Link público</button>':'')+(String(v.user_id)===String(userId)?'<button type="button" class="mini-btn privateReportBtn" data-id="'+escapeHtml(v.id)+'">Laudos cautelares</button>':'')+saleActionButton(v,userId)+'<button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">Fotos</button></div></div></article>';
    }).join('');
    grid.querySelectorAll('.photoBtn').forEach(btn=>btn.addEventListener('click',()=>openPhotos(btn.dataset.id,btn.dataset.name)));
    grid.querySelectorAll('.detailBtn').forEach(btn=>btn.addEventListener('click',()=>openVehicleDetail(btn.dataset.id)));
    grid.querySelectorAll('.publicBtn').forEach(btn=>btn.addEventListener('click',()=>copyPublicLink(btn.dataset.id)));
+   grid.querySelectorAll('.privateReportBtn').forEach(btn=>btn.addEventListener('click',()=>window.openCautelar(btn.dataset.id)));
+   bindSaleActions(grid);
  }
 
  function initPhotoLightbox(){
@@ -721,6 +763,7 @@ $("form").addEventListener("submit",async e=>{
  }
  async function openVehicleDetail(vehicleId){
    $('detailPrivateReports').style.display='none';$('detailReportsBtn').onclick=null;
+   $('detailSaleStatus').style.display='none';$('detailSaleBtn').onclick=null;
    const {data:v,error:ve}=await window.zClient.from('veiculos').select('*').eq('id',vehicleId).single();
    if(ve){alert('Não foi possível carregar o veículo: '+ve.message);return;}
    const {data:photos,error:pe}=await window.zClient.from('veiculo_fotos').select('*').eq('veiculo_id',vehicleId).order('ordem',{ascending:true}).order('created_at',{ascending:true});
@@ -737,7 +780,7 @@ $("form").addEventListener("submit",async e=>{
    $('detailSpecs').innerHTML=specs.map(x=>`<div class="detail-spec"><small>${escapeHtml(x[0])}</small><b>${escapeHtml(x[1])}</b></div>`).join('');
    const privateCard=$('detailPrivateReports'),privateButton=$('detailReportsBtn');
    // Only the private dashboard owner gets this entry; the public route is unchanged.
-   try{const {data:{user}}=await window.zClient.auth.getUser();if(user&&String(v.user_id)===String(user.id)&&$('vehicleDetailPanel').dataset.reportVehicle===String(v.id)){privateCard.style.display='block';privateButton.onclick=()=>window.openCautelar(String(v.id));}}catch(e){}
+   try{const {data:{user}}=await window.zClient.auth.getUser();if(user&&String(v.user_id)===String(user.id)&&$('vehicleDetailPanel').dataset.reportVehicle===String(v.id)){privateCard.style.display='block';privateButton.onclick=()=>window.openCautelar(String(v.id));$('detailSaleStatus').style.display='block';$('detailSaleBadge').innerHTML=vehicleStatusBadge(v);const saleBtn=$('detailSaleBtn');saleBtn.style.display=['ativo','vendido'].includes(v.status)?'':'none';saleBtn.textContent=saleActionLabel(v.status);saleBtn.disabled=pendingVehicleSales.has(String(v.id));saleBtn.onclick=()=>setVehicleSaleStatus(String(v.id),v.status==='vendido'?'ativo':'vendido');}}catch(e){}
    const clean=String(v.whatsapp||'').replace(/\D/g,'');
    if(clean){$('detailWhatsapp').href=`https://wa.me/${clean}`;$('detailWhatsapp').style.display='block';$('detailWhatsapp').textContent='💬 Falar no WhatsApp';}else{$('detailWhatsapp').style.display='none';}
  }
@@ -1339,7 +1382,7 @@ $("form").addEventListener("submit",async e=>{
        descricao:$('vDescricao').value.trim()||null,destaque:$('vDestaque').value.trim()||null,whatsapp:$('vWhatsapp').value.trim()||null,placa:$('vPlaca').value.trim().toUpperCase()||null,status:'ativo'};
      let result;
      if(editingVehicleId){
-       const {user_id,...updateRow}=row;
+       const {user_id,status,...updateRow}=row;
        result=await window.zClient.from('veiculos').update(updateRow).eq('id',editingVehicleId).eq('user_id',user.id);
      }else{
        result=await window.zClient.from('veiculos').insert(row);
