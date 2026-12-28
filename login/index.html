@@ -578,18 +578,63 @@ $("form").addEventListener("submit",async e=>{
  .story-slot button{width:auto;margin:10px 0 0;padding:8px 11px;background:#282a30;color:#ddd;font-size:12px;border:1px solid #3b3d44}
  #storyBatch{font-size:14px;margin:0 0 14px;padding:10px}
  #storyResult canvas{display:block;width:min(100%,360px);height:auto;margin:12px auto 0}
+ #storyGallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px;max-height:320px;overflow:auto;margin:10px 0 16px}
+ #storyGallery .story-thumb{position:relative;display:block;width:100%;margin:0;padding:0;border:2px solid #393a41;border-radius:8px;overflow:hidden;background:#222;color:white;aspect-ratio:4/3}
+ .story-thumb img{display:block;width:100%;height:100%;object-fit:cover}
+ .story-thumb span{position:absolute;bottom:3px;left:3px;background:#111d;color:white;padding:3px 6px;border-radius:4px;font-size:11px}
+ #storyGallery .story-thumb.is-picked{border-color:#e0b67d}
+ #storyPosition{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+ #storyPosition button{flex:1 1 85px;margin:0;padding:10px 6px;background:#202126;color:#ddd;border:1px solid #41434b;font-size:12px}
+ #storyPosition button[aria-pressed=true]{background:#d5ac72;color:#15110c;border-color:#d5ac72}
+ #storyInfo{margin:16px 0;border:1px solid #383a41;border-radius:10px;padding:12px}
+ #storyInfo label{margin:10px 0 5px}
+ #storyInfo .story-check{display:flex;align-items:center;gap:8px}
+ #storyInfo input[type=checkbox]{width:18px;height:18px;margin:0;accent-color:#d5ac72}
+ #storyInfo input:not([type=checkbox]){padding:10px;font-size:16px}
+ #storyInfo .story-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ #storyInfo .story-fields>div{min-width:0}
+ #storyResult{padding:12px 0;border-top:1px solid #383a41;margin-top:16px}
+ #storyResult h3{text-align:center}
+ @media(max-width:520px){#storyGallery{grid-template-columns:repeat(3,minmax(0,1fr))}#storyInfo .story-fields{grid-template-columns:1fr}}
  #storyResult button{margin:10px 0 0}
  @media(max-width:850px){#storySlots{grid-template-columns:1fr}.story-frame{max-height:260px}}
  </style>
  <section id="storyPanel" hidden>
    <h3>Montagem de Story</h3>
    <p>Escolha três fotos na ordem desejada. Use as fotos cadastradas ou a galeria do celular, mesmo sem cadastrar um veículo.</p>
-   <label for="storyBatch">Selecionar até 3 fotos de uma vez</label>
+   <div id="storyGalleryPanel" hidden>
+     <h3>Fotos cadastradas no veículo</h3>
+     <p id="storyPickHint">Escolha a posição e toque em uma foto.</p>
+     <div id="storyPosition" role="group" aria-label="Posição da foto na montagem"></div>
+     <div id="storyGallery"></div>
+   </div>
+   <label for="storyBatch">Ou selecionar até 3 fotos do celular</label>
    <input id="storyBatch" type="file" accept="image/*" multiple>
    <div id="storySlots"></div>
+   <section id="storyInfo">
+     <h3>Informações na arte</h3>
+     <label class="story-check"><input id="storyShowInfo" type="checkbox" checked> Mostrar dados do veículo</label>
+     <div id="storyInfoFields">
+       <div class="story-fields">
+         <div><label for="storyBrand">Marca</label><input id="storyBrand" placeholder="Toyota"></div>
+         <div><label for="storyModel">Modelo</label><input id="storyModel" placeholder="Corolla"></div>
+         <div><label for="storyVersion">Versão</label><input id="storyVersion" placeholder="Altis Hybrid"></div>
+         <div><label for="storyYear">Ano</label><input id="storyYear" placeholder="2024/2025"></div>
+         <div><label for="storyKm">Quilometragem</label><input id="storyKm" placeholder="23.300 km"></div>
+         <div><label for="storyPrice">Preço</label><input id="storyPrice" placeholder="R$ 149.900,00"></div>
+         <div><label for="storyExtra">Destaque (opcional)</label><input id="storyExtra" placeholder="Revisões na concessionária"></div>
+         <div><label for="storyContact">WhatsApp (opcional)</label><input id="storyContact" placeholder="(34) 99877-9808"></div>
+       </div>
+       <label class="story-check"><input id="storyShowPrice" type="checkbox" checked> Mostrar preço</label>
+       <label class="story-check"><input id="storyShowKm" type="checkbox" checked> Mostrar quilometragem</label>
+       <label class="story-check"><input id="storyShowYear" type="checkbox" checked> Mostrar ano</label>
+       <label class="story-check"><input id="storyShowVersion" type="checkbox" checked> Mostrar versão</label>
+     </div>
+   </section>
    <p id="storyStatus" role="status" aria-live="polite"></p>
-   <button type="button" id="storyGenerate">Gerar montagem</button>
+   <button type="button" id="storyGenerate">Ver prévia final</button>
    <div id="storyResult" hidden>
+     <h3>Prévia final do Story</h3>
      <canvas id="storyCanvas" width="1080" height="1920" aria-label="Prévia da montagem"></canvas>
      <button type="button" id="storySave">Salvar PNG (1080 × 1920)</button>
      <button type="button" id="storyShare" class="secondary" hidden>Compartilhar Story</button>
@@ -1659,7 +1704,7 @@ $("form").addEventListener("submit",async e=>{
   document.addEventListener('keydown',e=>{if(overlay&&e.key==='Escape')window.closeCautelar();});
 })();
 </script>
-<script src="./story-collage.js"></script>
+<script src="./story-collage.js?v=2"></script>
 </body>
 </html>
 
