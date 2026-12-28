@@ -559,12 +559,43 @@ $("form").addEventListener("submit",async e=>{
       <label>Formato</label>
       <select id="artFormat">
         <option value="square">Instagram / Facebook — 1:1</option>
-        <option value="story">Story / Reels — 9:16</option>
+        <option value="story-collage">Story — montagem de 3 fotos (9:16)</option><option value="story">Story / Reels — arte com informações (9:16)</option>
       </select>
     </div>
   </div>
 
-  <div style="margin-top:18px;padding:16px;border:1px solid #29292d;border-radius:14px;background:#101014">
+  <style>
+ #storyPanel{margin-top:18px;padding:14px;border:1px solid #383a41;border-radius:12px;background:#111216}
+ #storyPanel h3{font-size:16px;margin:0 0 7px}#storyPanel p{font-size:13px;color:#b1b3bb;line-height:1.5}
+ #storySlots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+ .story-slot{min-width:0;padding:10px;border:1px solid #32343b;border-radius:10px;background:#191a1e}
+ .story-slot h4{margin:0 0 9px;font-size:14px}
+ .story-frame{aspect-ratio:27/16;display:flex;justify-content:center;align-items:center;background:#25262b;border-radius:6px;overflow:hidden;color:#b5b7bf;font-size:12px}
+ .story-frame img{width:100%;height:100%;object-fit:cover;display:block}
+ .story-slot select,.story-slot input[type=file]{width:100%;min-width:0;padding:8px;border:1px solid #3b3d44;border-radius:7px;background:#111216;color:#eee;font-size:13px}
+ .story-slot label{font-size:12px;margin:10px 0 4px}
+ .story-slot input[type=range]{width:100%;padding:0;margin:0;accent-color:#d5ac72}
+ .story-slot button{width:auto;margin:10px 0 0;padding:8px 11px;background:#282a30;color:#ddd;font-size:12px;border:1px solid #3b3d44}
+ #storyBatch{font-size:14px;margin:0 0 14px;padding:10px}
+ #storyResult canvas{display:block;width:min(100%,360px);height:auto;margin:12px auto 0}
+ #storyResult button{margin:10px 0 0}
+ @media(max-width:850px){#storySlots{grid-template-columns:1fr}.story-frame{max-height:260px}}
+ </style>
+ <section id="storyPanel" hidden>
+   <h3>Montagem de Story</h3>
+   <p>Escolha três fotos na ordem desejada. Use as fotos cadastradas ou a galeria do celular, mesmo sem cadastrar um veículo.</p>
+   <label for="storyBatch">Selecionar até 3 fotos de uma vez</label>
+   <input id="storyBatch" type="file" accept="image/*" multiple>
+   <div id="storySlots"></div>
+   <p id="storyStatus" role="status" aria-live="polite"></p>
+   <button type="button" id="storyGenerate">Gerar montagem</button>
+   <div id="storyResult" hidden>
+     <canvas id="storyCanvas" width="1080" height="1920" aria-label="Prévia da montagem"></canvas>
+     <button type="button" id="storySave">Salvar PNG (1080 × 1920)</button>
+     <button type="button" id="storyShare" class="secondary" hidden>Compartilhar Story</button>
+   </div>
+ </section>
+ <div id="legacyArtInfo" style="margin-top:18px;padding:16px;border:1px solid #29292d;border-radius:14px;background:#101014">
     <div style="font-weight:700;font-size:18px;margin-bottom:12px">✏️ Editar informações da arte</div>
     <div class="form-grid">
       <div class="field">
@@ -586,7 +617,7 @@ $("form").addEventListener("submit",async e=>{
     </div>
   </div>
 
-  <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px">
+  <div id="legacyArtGenerate" style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px">
     <button type="button" class="primary" id="generateArtBtn" style="margin:0">🎨 Gerar arte</button>
   </div>
   <div id="artPreviewBox" style="margin-top:18px;display:none">
@@ -1087,6 +1118,7 @@ $("form").addEventListener("submit",async e=>{
  $('catalogBtn').addEventListener('click',()=>showInventory('cards'));
 
  const ZEZONES_LOGO = "../assets/zezones-logo-shield.svg";
+ let artRenderEpoch=0;
 
  async function openArtPanel(){
    $('artPanel').style.display='block';
@@ -1097,6 +1129,7 @@ $("form").addEventListener("submit",async e=>{
    const {data:vehicles,error}=await window.zClient.from('veiculos').select('*').order('created_at',{ascending:false});
    if(error){alert('Não foi possível carregar os veículos: '+error.message);return;}
    $('artVehicleSelect').innerHTML='<option value="">Selecione um veículo</option>'+(vehicles||[]).map(v=>`<option value="${v.id}">${escapeHtml(v.marca+' '+v.modelo+' '+(v.versao||''))}</option>`).join('');
+   $('artVehicleSelect').dispatchEvent(new Event('change'));
  }
 
  function fitCover(ctx,img,cw,ch){
@@ -1113,6 +1146,8 @@ $("form").addEventListener("submit",async e=>{
  }
 
  async function generateArt(){
+   if($('artFormat').value==='story-collage')return;
+   const epoch=++artRenderEpoch;
    const vehicleId=$('artVehicleSelect').value;
    if(!vehicleId){alert('Selecione um veículo primeiro.');return;}
    const {data:v,error:ve}=await window.zClient.from('veiculos').select('*').eq('id',vehicleId).single();
@@ -1124,6 +1159,7 @@ $("form").addEventListener("submit",async e=>{
    const img=new Image();
    img.crossOrigin='anonymous';
    img.onload=()=>{
+     if(epoch!==artRenderEpoch)return;
      const story=$('artFormat').value==='story';
      const cw=story?1080:1080,ch=story?1920:1080;
      const canvas=$('artCanvas');canvas.width=cw;canvas.height=ch;
@@ -1142,6 +1178,7 @@ $("form").addEventListener("submit",async e=>{
 
      const logo=new Image();
      logo.onload=()=>{
+       if(epoch!==artRenderEpoch)return;
        // Layout final 1:1: bloco de informações mais baixo, sem logo no canto.
        const y = story ? 0 : 0;
 
@@ -1348,8 +1385,9 @@ $("form").addEventListener("submit",async e=>{
  $('artBtn').addEventListener('click',openArtPanel);
  $('closeArtBtn').addEventListener('click',()=>{ $('artPanel').style.display='none'; });
  $('closeDetailBtn').addEventListener('click',()=>{$('vehicleDetailPanel').style.display='none';});
- $('artVehicleSelect').addEventListener('change',()=>{ $('artPreviewBox').style.display='none';$('downloadArtBtn').style.display='none';$('publishInstagramBtn').style.display='none';$('publishInstagramBtn').disabled=false;$('publishInstagramBtn').textContent='📸 Publicar no Instagram';$('artMsg').style.display='none'; });
+ $('artVehicleSelect').addEventListener('change',()=>{ artRenderEpoch++; $('artPreviewBox').style.display='none';$('downloadArtBtn').style.display='none';$('publishInstagramBtn').style.display='none';$('publishInstagramBtn').disabled=false;$('publishInstagramBtn').textContent='📸 Publicar no Instagram';$('artMsg').style.display='none'; });
  $('generateArtBtn').addEventListener('click',generateArt);
+ $('artFormat').addEventListener('change',()=>{artRenderEpoch++;$('artPreviewBox').style.display='none';$('publishInstagramBtn').onclick=null;});
 
  $('cancelVehicleBtn').addEventListener('click',()=>{$('vehicleForm').reset();editingVehicleId=null;window.__zezonesDescVariant=0;$('saveVehicleBtn').textContent='Salvar veículo';$('vehiclePanel').style.display='none';$('vehicleMsg').style.display='none';});
 
@@ -1621,6 +1659,7 @@ $("form").addEventListener("submit",async e=>{
   document.addEventListener('keydown',e=>{if(overlay&&e.key==='Escape')window.closeCautelar();});
 })();
 </script>
+<script src="./story-collage.js"></script>
 </body>
 </html>
 

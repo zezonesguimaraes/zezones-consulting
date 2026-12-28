@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {crop,paint}=require('../login/story-collage.js');
+const html=fs.readFileSync(require('node:path').join(__dirname,'../login/index.html'),'utf8');
+const wide=crop(1920,600,1080,640);
+assert.equal(wide.sh,600);assert.ok(wide.sx>0);assert.equal(wide.sw/wide.sh,1080/640);
+const tall=crop(1000,2000,1080,640,50,100);
+assert.ok(Math.abs(tall.sy+tall.sh-2000)<0.001);assert.ok(Math.abs(tall.sx)<.001);
+assert.equal(crop(1920,600,1080,640,0,50).sx,0);
+assert.throws(()=>crop(0,600,1080,640));
+const calls=[];const canvas={getContext:()=>({drawImage:(...args)=>calls.push(args)})};
+const fakeImages=[{naturalWidth:1920,naturalHeight:1080},{naturalWidth:900,naturalHeight:1600},{naturalWidth:1440,naturalHeight:900}];
+const slots=fakeImages.map(image=>({image,x:50,y:50}));
+paint(canvas,slots);
+assert.equal(canvas.width,1080);assert.equal(canvas.height,1920);assert.equal(calls.length,3);
+for(let i=0;i<3;i++){const [image,sx,sy,sw,sh,dx,dy,dw,dh]=calls[i];assert.equal(image,fakeImages[i]);assert.deepEqual([dx,dy,dw,dh],[0,i*640,1080,640]);assert.ok(sx>=0&&sy>=0&&sx+sw<=image.naturalWidth+.001&&sy+sh<=image.naturalHeight+.001);assert.ok(Math.abs(sw/sh-1080/640)<.001);}
+assert.throws(()=>paint(canvas,slots.slice(0,2)),/três/);
+assert.throws(()=>paint(canvas,[slots[0],slots[1],{}]),/três/);
+assert.match(html,/value="square"/);assert.match(html,/value="story"/);assert.match(html,/value="story-collage"/);
+assert.match(html,/src="\.\/story-collage.js"/);
+assert.match(html,/if\(epoch!==artRenderEpoch\)return/);
+const js=fs.readFileSync(require('node:path').join(__dirname,'../login/story-collage.js'),'utf8');
+assert.doesNotMatch(js,/\.upload\(|instagram-publicar|\.insert\(|\.update\(/);
+assert.match(js,/canvas\.toDataURL\('image\/png'\)/);
+console.log('PASS: 1080x1920, three contiguous 640px bands, exact cover crop, optional alignment, missing-photo validation, local-only export and legacy formats');
