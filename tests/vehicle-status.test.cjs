@@ -9,7 +9,7 @@ for(const match of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){
 }
 const code=html.slice(html.indexOf(' const pendingVehicleSales='),html.indexOf(' async function loadVehicles(){'));
 const detail={dataset:{reportVehicle:'v1'},style:{display:'block'}};
-const button={disabled:false};const saleButton={dataset:{id:'v1'},disabled:false};
+const button={disabled:false,addEventListener(){}};const saleButton={dataset:{id:'v1'},disabled:false};
 let state='ativo',owner='me',signedIn=true,approved=true,fail=false,updates=[],alerts=[],refresh=0,details=0;
 const context=vm.createContext({
   $:id=>id==='vehicleDetailPanel'?detail:button,

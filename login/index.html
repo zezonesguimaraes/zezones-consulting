@@ -318,6 +318,89 @@ $("form").addEventListener("submit",async e=>{
 .vehicle-actions>div{width:auto}
 .vehicle-actions .mini-btn{flex:0 0 auto}
 }
+
+/* Painel privado — identidade Zézones, sem interferir no site público. */
+#dashboardPage{width:100%;--dash-gold:#d5ac72;--dash-border:#2b2d32;--dash-muted:#a0a3ac;color:#f3f3f5!important;background:#101114!important}
+#dashboardPage .dash-layout{grid-template-columns:224px minmax(0,1fr)}
+#dashboardPage .dash-sidebar{background:#151619;border-color:var(--dash-border);padding:24px 15px;overflow-y:auto}
+#dashboardPage .sidebar-brand{padding:5px 8px 24px;margin-bottom:20px;gap:10px}
+#dashboardPage .sidebar-brand strong{letter-spacing:.8px;font-size:12px;line-height:1.35}
+#dashboardPage .sidebar-brand span{font-size:10px;color:var(--dash-muted)}
+#dashboardPage .sidebar-nav button{margin:0;min-height:44px;color:#b6b8c0;font-size:13px;font-weight:600;padding:11px 10px}
+#dashboardPage .sidebar-nav button.active{color:#f2d3a5;border-color:#54442e;background:#29241c}
+#dashboardPage .sidebar-nav .nav-ico{font-size:18px;color:var(--dash-gold)}
+#dashboardPage .dash-header{height:58px;display:flex;justify-content:space-between;padding:0 30px;border-color:var(--dash-border);background:#151619}
+#dashboardPage .dash-header a{color:#e2c394;text-decoration:none;font-size:13px;font-weight:600}
+#dashboardPage .dash-header span{color:var(--dash-muted);font-size:13px}
+#dashboardPage .dash-main{max-width:1440px;padding:30px;display:block}
+#dashboardPage .dash-intro{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:22px}
+#dashboardPage .dash-title{font-size:clamp(27px,3vw,36px);letter-spacing:-1px;margin:0 0 7px;font-weight:750}
+#dashboardPage .dash-sub{margin:0;color:var(--dash-muted);font-size:14px;line-height:1.4}
+#dashboardPage .dash-intro button{width:auto;margin:0;white-space:nowrap;background:var(--dash-gold);border-radius:9px;padding:13px 18px}
+#dashboardPage .stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+#dashboardPage .stat{background:#191a1e;border-color:var(--dash-border);border-radius:12px;padding:17px;min-width:0}
+#dashboardPage .stat-label{color:#a8abb4;font-size:12px;line-height:1.3}
+#dashboardPage .stat-num{margin-top:8px;font-size:30px;font-variant-numeric:tabular-nums;line-height:1.1}
+#dashboardPage #statActive{color:#9bdcb4}#dashboardPage #statSold{color:#e8b18b}
+#dashboardPage .panel{border-color:var(--dash-border);background:#191a1e;border-radius:14px;padding:20px;scroll-margin-top:18px}
+#dashboardPage .inventory-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+#dashboardPage .inventory-header h2{margin:0;font-size:21px;letter-spacing:-.4px}
+#dashboardPage .inventory-controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+#dashboardPage .inventory-search{flex:1 1 240px;min-width:0;font-size:16px;padding:11px 13px;background:#111216;border-color:#383a41}
+#dashboardPage .inventory-select{flex:0 1 170px;min-height:43px;border:1px solid #383a41;border-radius:9px;color:#eee;background:#111216;font-size:14px;padding:8px}
+#dashboardPage .view-switch{display:flex;gap:3px;padding:3px;background:#111216;border:1px solid #383a41;border-radius:9px}
+#dashboardPage .view-switch button{width:auto;min-height:35px;margin:0;background:transparent;color:#b9bbc3;font-size:12px;padding:7px 12px;border-radius:6px}
+#dashboardPage .view-switch button[aria-pressed=true]{background:#34302a;color:#f1d1a4}
+#dashboardPage #catalogPanel{margin-top:0}
+#dashboardPage #catalogGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#dashboardPage .catalog-card{border-color:#33353c;background:#111216;border-radius:12px;min-width:0;display:flex;flex-direction:column}
+#dashboardPage [hidden]{display:none!important}
+#dashboardPage .catalog-image-wrap{position:relative}
+#dashboardPage .catalog-photo{height:auto;aspect-ratio:16/10;object-fit:cover}
+#dashboardPage .catalog-image-wrap .stock-badge{position:absolute;top:10px;left:10px;box-shadow:0 2px 12px #0005}
+#dashboardPage .catalog-body{padding:15px;flex:1;display:flex;flex-direction:column;gap:6px}
+#dashboardPage .catalog-title{font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+#dashboardPage .catalog-meta{color:#a2a5af;font-size:12px;line-height:1.5;margin:0;overflow-wrap:anywhere}
+#dashboardPage .catalog-price{color:#e0ba87;font-size:21px;margin:4px 0 8px}
+#dashboardPage .catalog-actions{margin-top:auto;display:flex;gap:7px;flex-wrap:wrap;padding-top:10px;border-top:1px solid #292c32}
+#dashboardPage .catalog-actions .mini-btn,#dashboardPage .vehicle-actions .mini-btn{font-size:12px!important;min-height:37px;padding:8px 10px!important;border-color:#41434b!important;color:#d6d7dd!important}
+#dashboardPage .catalog-actions .detailBtn{flex:1 1 100%;background:#d5ac72!important;color:#16120d!important;border-color:#d5ac72!important}
+#dashboardPage .catalog-actions .privateReportBtn{color:#e2c394!important}
+#dashboardPage .saleStatusBtn{color:#e7b694!important}
+#dashboardPage .vehicle-row{gap:14px;flex-wrap:wrap}
+#dashboardPage .vehicle-row>div:first-child{flex:1 1 240px;min-width:0}
+#dashboardPage .vehicle-actions{flex-wrap:wrap}
+#dashboardPage .inventory-empty{grid-column:1/-1;color:#aaa;padding:20px;text-align:center}
+#dashboardPage .inventory-count{color:var(--dash-muted);font-size:12px}
+#dashboardPage #vehicleList{min-width:0}
+#dashboardPage button:focus-visible,#dashboardPage a:focus-visible,#dashboardPage select:focus-visible,#dashboardPage input:focus-visible{outline:2px solid #d5ac72;outline-offset:2px}
+@media(max-width:1160px){#dashboardPage #catalogGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){#dashboardPage .dash-layout{grid-template-columns:76px minmax(0,1fr)}#dashboardPage .dash-sidebar{padding:16px 9px}#dashboardPage .dash-main{padding:22px}#dashboardPage .sidebar-brand{padding:0 0 18px}}
+@media(max-width:620px){
+#dashboardPage .dash-layout{grid-template-columns:1fr}
+#dashboardPage .dash-sidebar{position:relative;height:auto;display:grid;grid-template-columns:1fr auto;padding:12px 14px;gap:10px;border-bottom:1px solid var(--dash-border);overflow:visible}
+#dashboardPage .sidebar-brand{display:flex;justify-content:flex-start;padding:0;margin:0;border:0}
+#dashboardPage .sidebar-brand div{display:block}#dashboardPage .sidebar-brand img{height:38px;width:35px}
+#dashboardPage .sidebar-footer{display:block;grid-column:2;grid-row:1;margin:0;padding:0;border:0}
+#dashboardPage .sidebar-footer button{font-size:12px!important;width:auto;padding:8px 12px!important}#dashboardPage .sidebar-footer button:after{content:none}
+#dashboardPage .sidebar-nav{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#dashboardPage .sidebar-nav button{padding:8px 3px;gap:5px;justify-content:center;flex-direction:column;min-height:55px;text-align:center}
+#dashboardPage .sidebar-nav button span:last-child{display:block;font-size:10px;line-height:1.2}
+#dashboardPage .dash-header{display:none}
+#dashboardPage .dash-main{padding:18px 12px}
+#dashboardPage .dash-intro{align-items:flex-start}#dashboardPage .dash-sub{font-size:12px}
+#dashboardPage .dash-intro button{font-size:12px;padding:11px 10px}
+#dashboardPage .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:14px}
+#dashboardPage .stat{padding:13px}#dashboardPage .stat-num{font-size:25px}
+#dashboardPage .panel{padding:13px}
+#dashboardPage #catalogGrid{grid-template-columns:1fr}
+#dashboardPage .inventory-search{flex-basis:100%}
+#dashboardPage .inventory-select{flex:1 1 110px}
+#dashboardPage .catalog-actions .mini-btn{min-height:41px}
+#dashboardPage .vehicle-row{display:block}
+#dashboardPage .vehicle-actions{margin-top:12px}
+#dashboardPage .detail-price{font-size:26px}
+}
 </style>
 <div class="dash-layout">
 <aside class="dash-sidebar">
@@ -325,20 +408,20 @@ $("form").addEventListener("submit",async e=>{
   <div class="sidebar-label">Menu</div>
   <nav class="sidebar-nav">
     <button type="button" class="active" id="sideDashboard"><span class="nav-ico">⌂</span><span>Dashboard</span></button>
-    <button type="button" id="sideVehicle"><span class="nav-ico">🚗</span><span>Cadastrar veículo</span></button>
-    <button type="button" id="sideVehicles"><span class="nav-ico">📋</span><span>Meus veículos</span></button>
-    <button type="button" id="sideArt"><span class="nav-ico">🖼️</span><span>Gerar arte</span></button>
-    <button type="button" id="sideIntegrations"><span class="nav-ico">🔗</span><span>Integrações</span></button>
-    <button type="button" id="sideCatalog"><span class="nav-ico">🗂️</span><span>Catálogo</span></button>
+    <button type="button" id="sideVehicle"><span class="nav-ico" aria-hidden="true">+</span><span>Cadastrar veículo</span></button>
+    <button type="button" id="sideVehicles"><span class="nav-ico" aria-hidden="true">≡</span><span>Meus veículos</span></button>
+    <button type="button" id="sideArt"><span class="nav-ico" aria-hidden="true">▧</span><span>Gerar arte</span></button>
+    <button type="button" id="sideIntegrations"><span class="nav-ico" aria-hidden="true">↗</span><span>Integrações</span></button>
+    <button type="button" id="sideCatalog"><span class="nav-ico" aria-hidden="true">▦</span><span>Catálogo</span></button>
     <button type="button" id="sideCautelar"><span class="nav-ico">✓</span><span>Laudo cautelar</span></button>
   </nav>
   <div class="sidebar-footer"><button id="logoutBtn" class="secondary">Sair</button></div>
 </aside>
 <div class="dash-content">
-<header class="dash-header"></header>
+<header class="dash-header"><span>Gestão de veículos</span><a href="/" target="_blank" rel="noopener">Ver site dos clientes ↗</a></header>
 <main class="dash-main">
-<div class="eyebrow">Visão geral</div><h1 class="dash-title">Olá, Zézones.</h1><p class="dash-sub">Seu estoque, seus anúncios e seu controle em um só lugar.</p>
-<section class="stats" style="display:none"><div class="stat"><div class="stat-label">Veículos</div><div class="stat-num" id="statVehicles">0</div></div><div class="stat"><div class="stat-label">Anúncios ativos</div><div class="stat-num" id="statActive">0</div></div><div class="stat"><div class="stat-label">Fotos</div><div class="stat-num">0</div></div><div class="stat"><div class="stat-label">Leads</div><div class="stat-num">0</div></div></section>
+<div class="dash-intro"><div><h1 class="dash-title">Meu estoque</h1><p class="dash-sub">Gestão de veículos e laudos cautelares</p></div><button type="button" id="dashNewVehicle">+ Novo veículo</button></div>
+<section class="stats"><div class="stat"><div class="stat-label">Total de veículos</div><div class="stat-num" id="statVehicles">—</div></div><div class="stat"><div class="stat-label">Disponíveis</div><div class="stat-num" id="statActive">—</div></div><div class="stat"><div class="stat-label">Vendidos</div><div class="stat-num" id="statSold">—</div></div><div class="stat"><div class="stat-label">Fotos cadastradas</div><div class="stat-num" id="statPhotos">—</div></div></section>
 <section id="quickActionsPanel" class="panel" style="display:none"><h2>Ações rápidas</h2><div class="quick">
 <button id="openVehicleBtn"><div class="ico">🚗</div><b>Cadastrar veículo</b><small>Adicione um veículo ao seu estoque.</small></button>
 <button id="myVehiclesBtn"><div class="ico">📋</div><b>Meus veículos</b><small>Veja os veículos cadastrados no sistema.</small></button>
@@ -347,11 +430,15 @@ $("form").addEventListener("submit",async e=>{
 <button id="catalogBtn"><div class="ico">🗂️</div><b>Catálogo</b><small>Veja seus veículos, fotos e links públicos.</small></button>
 </div></section>
 <section id="catalogPanel" class="panel catalog-panel">
-  <div class="catalog-head">
-    <div><h2>Catálogo de veículos</h2><p>Seu estoque completo, com foto principal, preço e acesso rápido ao anúncio.</p></div>
-    <div class="form-badge" id="catalogCount">0 VEÍCULOS</div>
+  <div class="inventory-header"><h2>Veículos</h2><span class="inventory-count" id="catalogCount" aria-live="polite">Carregando…</span></div>
+  <div class="inventory-controls">
+    <input class="inventory-search" type="search" id="inventorySearch" aria-label="Buscar veículo" placeholder="Buscar por modelo, marca ou placa">
+    <select class="inventory-select" id="inventoryStatus" aria-label="Filtrar situação"><option value="all">Todos os veículos</option><option value="ativo">Disponíveis</option><option value="vendido">Vendidos</option></select>
+    <div class="view-switch" role="group" aria-label="Visualização"><button type="button" id="inventoryCards" aria-pressed="true">Cartões</button><button type="button" id="inventoryList" aria-pressed="false">Lista</button></div>
   </div>
   <div id="catalogGrid" class="catalog-grid"><div class="catalog-empty">Carregando catálogo...</div></div>
+  <div id="vehicleList" hidden><div style="color:#aaa">Carregando...</div></div>
+  <div class="inventory-empty" id="inventoryEmpty" hidden>Nenhum veículo encontrado para estes filtros.</div>
 </section>
 <section id="integrationsPanel" class="panel" style="display:none;">
   <div class="vehicle-form-head">
@@ -553,7 +640,7 @@ $("form").addEventListener("submit",async e=>{
   </section>
 </section>
 
-<section class="panel list-panel"><h2>Meus veículos</h2><div id="vehicleList"><div style="color:#888;">Carregando...</div></div></section>
+
 </main></div>
 </div>
 
@@ -590,10 +677,34 @@ $("form").addEventListener("submit",async e=>{
  const $=id=>document.getElementById(id);
  let editingVehicleId=null;
  const pendingVehicleSales=new Set();
+ let inventoryLoaded=false;
+ const normalizeSearch=value=>String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ function inventoryAttrs(v){
+   return ' data-stock-status="'+escapeHtml(v.status||'')+'" data-stock-search="'+escapeHtml(normalizeSearch([v.marca,v.modelo,v.versao,v.placa,v.ano_modelo].filter(Boolean).join(' ')))+'"';
+ }
+ function filterInventory(){
+   const query=normalizeSearch($('inventorySearch').value),status=$('inventoryStatus').value;
+   const matches=el=>(status==='all'||el.dataset.stockStatus===status)&&query.split(/\s+/).every(word=>el.dataset.stockSearch.includes(word));
+   const cards=[...$('catalogGrid').querySelectorAll('[data-stock-status]')];
+   const rows=[...$('vehicleList').querySelectorAll('[data-stock-status]')];
+   [...cards,...rows].forEach(el=>el.hidden=!matches(el));
+   const shown=cards.filter(matches).length;
+   if(inventoryLoaded){$('catalogCount').textContent=shown+' de '+cards.length+' veículos';$('inventoryEmpty').hidden=shown!==0||cards.length===0;}
+ }
+ function showInventory(view,scroll=true){
+   $('catalogGrid').hidden=view!=='cards';$('vehicleList').hidden=view!=='list';
+   $('inventoryCards').setAttribute('aria-pressed',String(view==='cards'));$('inventoryList').setAttribute('aria-pressed',String(view==='list'));
+   if(scroll)$('catalogPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ }
+ $('inventorySearch').addEventListener('input',filterInventory);
+ $('inventoryStatus').addEventListener('change',filterInventory);
+ $('inventoryCards').addEventListener('click',()=>showInventory('cards',false));
+ $('inventoryList').addEventListener('click',()=>showInventory('list',false));
+ $('dashNewVehicle').addEventListener('click',()=>$('openVehicleBtn').click());
  function vehicleStatusBadge(v){
    const sold=v.status==='vendido';
    const label=sold?'VENDIDO':v.status==='ativo'?'ATIVO':(v.status||'Sem status');
-   return '<span style="display:inline-block;font-size:11px;font-weight:700;padding:5px 9px;border-radius:5px;letter-spacing:.5px;color:'+(sold?'#ffb0a6':v.status==='ativo'?'#a8dbb5':'#e7c590')+';background:'+(sold?'#492525':v.status==='ativo'?'#20382a':'#33291d')+'">'+escapeHtml(label)+'</span>';
+   return '<span class="stock-badge" style="display:inline-block;font-size:11px;font-weight:700;padding:5px 9px;border-radius:5px;letter-spacing:.5px;color:'+(sold?'#ffb0a6':v.status==='ativo'?'#a8dbb5':'#e7c590')+';background:'+(sold?'#492525':v.status==='ativo'?'#20382a':'#33291d')+'">'+escapeHtml(label)+'</span>';
  }
  function saleActionLabel(status){return status==='vendido'?'Reativar anúncio':'Marcar vendido';}
  function saleActionButton(v,userId){
@@ -647,13 +758,14 @@ $("form").addEventListener("submit",async e=>{
      const active=rows.filter(v=>v.status==='ativo');
      $('statVehicles').textContent=rows.length;
      $('statActive').textContent=active.length;
+     $('statSold').textContent=rows.filter(v=>v.status==='vendido').length;
 
      let photoCount=0;
      if(rows.length){
        const photoCountResult=await window.zClient.from('veiculo_fotos').select('id',{count:'exact',head:true}).in('veiculo_id',rows.map(v=>v.id));
-       if(!photoCountResult.error) photoCount=photoCountResult.count||0;
+       photoCount=photoCountResult.error?'—':photoCountResult.count||0;
      }
-     const photoStat=document.querySelector('.stat:nth-child(3) .stat-num');
+     const photoStat=$('statPhotos');
      if(photoStat) photoStat.textContent=photoCount;
 
      $('vehicleList').innerHTML=rows.length?rows.map(v=>{
@@ -661,7 +773,7 @@ $("form").addEventListener("submit",async e=>{
        const km=v.quilometragem!=null?Number(v.quilometragem).toLocaleString('pt-BR')+' km':'';
        const price=v.preco!=null?Number(v.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'';
        const plate=v.placa?String(v.placa).trim().toUpperCase():'';
-       return '<div class="vehicle-row"><div><div class="vehicle-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+' '+escapeHtml(v.versao||'')+'</div><div class="vehicle-meta">'+escapeHtml(years)+(km?' • '+escapeHtml(km):'')+(price?' • '+escapeHtml(price):'')+(plate?' • <span class="vehicle-plate">PLACA: '+escapeHtml(plate)+'</span>':'')+'</div></div><div class="vehicle-actions">'+vehicleStatusBadge(v)+'<button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">📸 Fotos</button><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">👁️ Ficha do veículo</button>'+(String(v.user_id)===String(user.id)?'<button type="button" class="mini-btn privateReportBtn" data-id="'+escapeHtml(v.id)+'">🔒 Laudos cautelares</button>':'')+saleActionButton(v,user.id)+(v.status==='ativo'?'<button type="button" class="mini-btn publicBtn" data-id="'+escapeHtml(v.id)+'">🔗 Link público</button>':'')+'<button type="button" class="mini-btn editBtn" data-id="'+v.id+'">✏️ Editar</button><button type="button" class="mini-btn deleteVehicleBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">🗑️ Excluir</button></div></div>';
+       return '<div class="vehicle-row"'+inventoryAttrs(v)+'><div><div class="vehicle-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+' '+escapeHtml(v.versao||'')+'</div><div class="vehicle-meta">'+escapeHtml(years)+(km?' • '+escapeHtml(km):'')+(price?' • '+escapeHtml(price):'')+(plate?' • <span class="vehicle-plate">PLACA: '+escapeHtml(plate)+'</span>':'')+'</div></div><div class="vehicle-actions">'+vehicleStatusBadge(v)+'<button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">📸 Fotos</button><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">👁️ Ficha do veículo</button>'+(String(v.user_id)===String(user.id)?'<button type="button" class="mini-btn privateReportBtn" data-id="'+escapeHtml(v.id)+'">🔒 Laudos cautelares</button>':'')+saleActionButton(v,user.id)+(v.status==='ativo'?'<button type="button" class="mini-btn publicBtn" data-id="'+escapeHtml(v.id)+'">🔗 Link público</button>':'')+'<button type="button" class="mini-btn editBtn" data-id="'+v.id+'">✏️ Editar</button><button type="button" class="mini-btn deleteVehicleBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">🗑️ Excluir</button></div></div>';
      }).join(''):'<div style="color:#888;">Nenhum veículo cadastrado ainda.</div>';
 
      document.querySelectorAll('.photoBtn').forEach(btn=>btn.addEventListener('click',()=>openPhotos(btn.dataset.id,btn.dataset.name)));
@@ -676,6 +788,7 @@ $("form").addEventListener("submit",async e=>{
    }catch(err){
      console.error('Erro ao carregar veículos:',err);
      listEl.innerHTML='<div style="color:#d99;">Não foi possível carregar os veículos: '+escapeHtml(err.message||'erro desconhecido')+'</div>';
+     $('catalogGrid').innerHTML=listEl.innerHTML;inventoryLoaded=false;$('catalogCount').textContent='Indisponível';$('inventoryEmpty').hidden=true;
    }
  }
 
@@ -684,7 +797,7 @@ $("form").addEventListener("submit",async e=>{
    if(!grid)return;
    const list=rows||[];
    if(count) count.textContent=list.length+' VEÍCULO'+(list.length===1?'':'S');
-   if(!list.length){grid.innerHTML='<div class="catalog-empty">Nenhum veículo cadastrado ainda.</div>';return;}
+   if(!list.length){grid.innerHTML='<div class="catalog-empty">Nenhum veículo cadastrado ainda.</div>';inventoryLoaded=true;filterInventory();return;}
    const ids=list.map(v=>v.id);
    const {data:photos}=await window.zClient.from('veiculo_fotos').select('id,veiculo_id,url,destaque,ordem').in('veiculo_id',ids).order('destaque',{ascending:false}).order('ordem',{ascending:true});
    const byVehicle={};
@@ -695,13 +808,14 @@ $("form").addEventListener("submit",async e=>{
      const km=v.quilometragem!=null?Number(v.quilometragem).toLocaleString('pt-BR')+' km':'';
      const price=v.preco!=null?Number(v.preco).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}):'Preço sob consulta';
      const imageHtml=p?'<img class="catalog-photo" src="'+escapeHtml(p.url)+'" alt="'+escapeHtml(v.marca+' '+v.modelo)+'">':'<div class="catalog-photo" style="display:flex;align-items:center;justify-content:center;color:#666;">Sem foto</div>';
-     return '<article class="catalog-card">'+imageHtml+'<div class="catalog-body"><div class="catalog-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+'</div><div class="catalog-meta">'+escapeHtml(v.versao||'')+(years?' • '+escapeHtml(years):'')+(km?' • '+escapeHtml(km):'')+'</div><div class="catalog-price">'+escapeHtml(price)+'</div>'+vehicleStatusBadge(v)+'<div class="catalog-actions"><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">Ficha do veículo</button>'+(v.status==='ativo'?'<button type="button" class="mini-btn publicBtn" data-id="'+escapeHtml(v.id)+'">Link público</button>':'')+(String(v.user_id)===String(userId)?'<button type="button" class="mini-btn privateReportBtn" data-id="'+escapeHtml(v.id)+'">Laudos cautelares</button>':'')+saleActionButton(v,userId)+'<button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">Fotos</button></div></div></article>';
+     return '<article class="catalog-card"'+inventoryAttrs(v)+'><div class="catalog-image-wrap">'+imageHtml+vehicleStatusBadge(v)+'</div><div class="catalog-body"><div class="catalog-title">'+escapeHtml(v.marca)+' '+escapeHtml(v.modelo)+'</div><div class="catalog-meta">'+escapeHtml(v.versao||'')+(years?' • '+escapeHtml(years):'')+(km?' • '+escapeHtml(km):'')+'</div><div class="catalog-price">'+escapeHtml(price)+'</div><div class="catalog-actions"><button type="button" class="mini-btn detailBtn" data-id="'+v.id+'">Ficha do veículo</button>'+(v.status==='ativo'?'<button type="button" class="mini-btn publicBtn" data-id="'+escapeHtml(v.id)+'">Link público</button>':'')+(String(v.user_id)===String(userId)?'<button type="button" class="mini-btn privateReportBtn" data-id="'+escapeHtml(v.id)+'">Laudos cautelares</button>':'')+saleActionButton(v,userId)+'<button type="button" class="mini-btn photoBtn" data-id="'+v.id+'" data-name="'+escapeHtml(v.marca+' '+v.modelo)+'">Fotos</button></div></div></article>';
    }).join('');
    grid.querySelectorAll('.photoBtn').forEach(btn=>btn.addEventListener('click',()=>openPhotos(btn.dataset.id,btn.dataset.name)));
    grid.querySelectorAll('.detailBtn').forEach(btn=>btn.addEventListener('click',()=>openVehicleDetail(btn.dataset.id)));
    grid.querySelectorAll('.publicBtn').forEach(btn=>btn.addEventListener('click',()=>copyPublicLink(btn.dataset.id)));
    grid.querySelectorAll('.privateReportBtn').forEach(btn=>btn.addEventListener('click',()=>window.openCautelar(btn.dataset.id)));
    bindSaleActions(grid);
+   inventoryLoaded=true;filterInventory();
  }
 
  function initPhotoLightbox(){
@@ -969,8 +1083,8 @@ $("form").addEventListener("submit",async e=>{
  $('closePhotoBtn').addEventListener('click',()=>{$('photoPanel').style.display='none';});
 
  $('openVehicleBtn').addEventListener('click',()=>{$('vehiclePanel').style.display='block';$('vehiclePanel').scrollIntoView({behavior:'smooth',block:'start'});});
- $('myVehiclesBtn').addEventListener('click',()=>document.querySelector('.list-panel').scrollIntoView({behavior:'smooth',block:'start'}));
- $('catalogBtn').addEventListener('click',()=>document.querySelector('#catalogPanel').scrollIntoView({behavior:'smooth',block:'start'}));
+ $('myVehiclesBtn').addEventListener('click',()=>showInventory('list'));
+ $('catalogBtn').addEventListener('click',()=>showInventory('cards'));
 
  const ZEZONES_LOGO = "../assets/zezones-logo-shield.svg";
 
