@@ -310,6 +310,9 @@ const photoGroups={
 'Consultas e evidências':['Validação da placa dianteira','Validação da placa traseira','Consulta cadastral','Consulta de histórico','Apontamento adicional 1','Apontamento adicional 2','Apontamento adicional 3','Apontamento adicional 4']
 };
 const photoLabels=[...new Set([...basePhotoLabels,...Object.values(photoGroups).flat()])];
+// Photo annex follows the technical reading order without changing the editor.
+const reportPhotoCategoryOrder=()=>[...new Set(['Visão geral','Identificação','Pintura','Estrutura','Pneus','Faróis, grade, lanternas e rodas','Acabamentos externos','Complementares','Consultas e evidências',...Object.keys(photoGroups)])].filter(g=>Object.hasOwn(photoGroups,g));
+
 const plateOptions=['Não verificado','Dados correspondentes à fonte','Divergência nos dados','Validação indisponível','Sem acesso','Não se aplica'];
 const plateDefaults=()=>({front:'Não verificado',rear:'Não verificado',source:'',date:'',note:''});
 const fields=[['cliente','Cliente / solicitante'],['vistoriador','Responsável pela avaliação'],['data','Data da vistoria','date'],['marca','Marca'],['modelo','Modelo / versão'],['placa','Placa'],['ano_fabricacao','Ano fabricação'],['ano_modelo','Ano modelo'],['cor','Cor'],['cidade','Cidade / UF'],['km','Hodômetro informado (km)','number'],['combustivel','Combustível'],['renavam','Renavam'],['body_type','Tipo de carroceria'],['chassi_veiculo','Chassi observado'],['chassi_doc','Chassi no documento'],['motor_veiculo','Motor observado'],['motor_doc','Motor no documento / consulta'],['cambio_veiculo','Câmbio observado'],['cambio_doc','Câmbio na consulta']];
@@ -623,7 +626,7 @@ function reportTable(head,rows){
 function reportPhotoFigure(p,label){const note=reportText(getPhotoNote(p,label));return '<figure><div class="photo-frame"><img src="'+esc(p.photos[label])+'" alt="'+esc(label)+'"></div><figcaption><strong class="photo-title">'+esc(label)+'</strong>'+(hasText(note)?'<span class="photo-caption-text">'+esc(note)+'</span>':'')+'</figcaption></figure>'}
 function coverOverview(f,p){const labels=['Frente 45° direita','Traseira 45° esquerda'];const coverLabels=labels.map((label,i)=>{const fallback=i?'Traseira':'Frontal';return photoIncluded(p,label)?label:photoIncluded(p,fallback)?fallback:null}).filter(Boolean);const photos=coverLabels.map(label=>reportPhotoFigure(p,label)).join('');return '<div class="report-cover"><h2>'+esc([f.marca,f.modelo].filter(Boolean).join(' ')||'Veículo não informado')+'</h2><p>'+esc([f.placa||'Placa não informada',[f.ano_fabricacao,f.ano_modelo].filter(Boolean).join('/'),f.km?f.km+' km':''].filter(Boolean).join(' · '))+'</p>'+(hasText(p.conclusion)&&p.conclusion!=='Pendente'?'<strong>'+esc(p.conclusion)+'</strong>':'')+(photos?'<div class="print-pics cover-pics '+(coverLabels.length===1?'single-cover':'')+'">'+photos+'</div>':'')+'<h3>Resumo técnico</h3>'+summaryTable()+'</div>'}
 function reportPhotoGrid(p,labels){const columns=Number(reportOptions.photoColumns)===2?2:3;const rows=[];for(let i=0;i<labels.length;i+=columns)rows.push('<div class="photo-row">'+labels.slice(i,i+columns).map(l=>reportPhotoFigure(p,l)).join('')+'</div>');return '<div class="print-pics photo-evidence-grid cols-'+columns+'">'+rows.join('')+'</div>'}
-function reportPhotos(p){let included=new Set(),blocks=[];for(const [category,labels] of Object.entries(photoGroups)){const present=labels.filter(l=>!included.has(l)&&photoIncluded(p,l));if(!present.length)continue;present.forEach(l=>included.add(l));blocks.push('<section class="report-photo-group"><h3 class="report-photo-category">'+esc(category)+'</h3>'+reportPhotoGrid(p,present)+'</section>')}return blocks.length?blocks.join(''):'<p class="note">Nenhuma foto anexada.</p>'}
+function reportPhotos(p){let included=new Set(),blocks=[];for(const category of reportPhotoCategoryOrder()){const labels=photoGroups[category];const present=labels.filter(l=>!included.has(l)&&photoIncluded(p,l));if(!present.length)continue;present.forEach(l=>included.add(l));blocks.push('<section class="report-photo-group"><h3 class="report-photo-category">'+esc(category)+'</h3>'+reportPhotoGrid(p,present)+'</section>')}return blocks.length?blocks.join(''):'<p class="note">Nenhuma foto anexada.</p>'}
 function hasText(value){return value!==null&&value!==undefined&&String(value).trim()!==''}
 function checkRecorded(g,i){const c=getCheck(g,i);return (hasText(c.status)&&c.status!==(g==='histórico'?'Não consultado':'Não avaliado'))||hasText(c.note)}
 function paintRecorded(id){const p=getPaint(id);return (hasText(p.status)&&p.status!=='Não avaliado')||paintReadings(id).length>0||hasText(p.note)||(hasText(p.protection)&&p.protection!=='Não informado')}
@@ -711,7 +714,20 @@ function renderReport(scroll=true){
  add('Visão geral da avaliação',cover,'report-cover-sheet');
  const fieldRows=fields.filter(([k])=>!(o.hideRenavam&&k==='renavam')&&!(o.hideCustomer&&isCustomerField(k))&&(!compact||k==='body_type'||hasText(f[k]))).map(([k,l])=>[l,k==='body_type'?getBodyType():hasText(f[k])?f[k]:'Não informado']);
  addTablePages('Dados do veículo e da vistoria',['Campo','Informação'],fieldRows);
- const findings=reviewFindings().filter(r=>!compact||(!r.category.startsWith('estrutura')&&!compactCheckGroups.includes(r.category)&&r.category!=='Pneus'));if(findings.length)addTablePages('Apontamentos e limitações registrados',['Categoria','Item','Condição','Observação'],findings.map(r=>[r.category,r.item,r.status,r.note]),'<p class="note">Consolidação dos registros informados pelo avaliador. Não é classificação automática de risco.</p>');
+ if(compact){
+  const id=compactIdentification();
+  if(id.recorded){
+   const lead=reportTable(['Categoria','Resumo'],id.summary);
+   addTablePages('Identificação, vidros e cintos de segurança',['Categoria','Item','Condição','Observação'],id.details,lead);
+  }
+ }
+ if(!compact)for(const g of compactCheckGroups)addTablePages(displayCheckGroup(g),['Item','Condição','Observação'],groups[g].map(i=>[i,getCheck(g,i).status||'Não avaliado',getCheck(g,i).note||'—']));
+ const pr=plateRows(compact);if(pr.length)addTablePages('Conferência eletrônica das placas',['Item','Resultado'],pr);
+
+ const paints=paintParts().filter(([id])=>!compact||paintRecorded(id));
+ const hasMapComponents=mapComponentPositions.some(([id])=>mapComponentRecorded(id)&&!id.endsWith('spare'));
+ if(paints.length||hasMapComponents){const map='<div class="print-map paint-print-map">'+mapSvg(false,compact)+'</div>'+legend;addTablePages(paints.length?'Mapa de pintura':'Mapa visual de componentes',['Peça','Condição','Espessura (µm)','Proteção','Observação'],paints.map(([id,l])=>[l,getPaint(id).status,paintReadingSummary(id),getPaint(id).protection,getPaint(id).note||'—']),map,23)}
+
  const assessment=structuralAssessment(),structureNote=reportText(p.structureNote||'');
  if(compact){
   const details=structureItems().filter(([g,i])=>structuralDetail(g,i));
@@ -726,10 +742,6 @@ function renderReport(scroll=true){
   addTablePages('Mapa estrutural',['Nº','Ponto estrutural','Condição','Observação'],structures.map(({g,i,index})=>[index+1,structureDisplayLabel(i),getCheck(g,i).status,getCheck(g,i).note||'—']),map,13);
  }
 
- const paints=paintParts().filter(([id])=>!compact||paintRecorded(id));
- const hasMapComponents=mapComponentPositions.some(([id])=>mapComponentRecorded(id)&&!id.endsWith('spare'));
- if(paints.length||hasMapComponents){const map='<div class="print-map paint-print-map">'+mapSvg(false,compact)+'</div>'+legend;addTablePages(paints.length?'Mapa de pintura':'Mapa visual de componentes',['Peça','Condição','Espessura (µm)','Proteção','Observação'],paints.map(([id,l])=>[l,getPaint(id).status,paintReadingSummary(id),getPaint(id).protection,getPaint(id).note||'—']),map,23)}
-
  const tireHead=['Posição','Condição','Marca / modelo','Medida','DOT','Sulco (mm)','Observação'];
  if(compact){
   if(tirePositions.some(([id])=>tireRecorded(id))){
@@ -737,23 +749,17 @@ function renderReport(scroll=true){
    addTablePages('Avaliação dos pneus',tireHead,tireRows(true,true),lead);
   }
  }else{const tr=tireRows(true);if(tr.length)addTablePages('Avaliação dos pneus',tireHead,tr);}
- const lighting=componentRows(false);if(lighting.length)addTablePages('Faróis, grade e lanternas',['Componente','Condição','Observação'],lighting);
  const wheels=componentRows(true);if(wheels.length)addTablePages('Avaliação das rodas',['Posição','Condição','Tipo de roda','Observação'],wheels);
+ const lighting=componentRows(false);if(lighting.length)addTablePages('Faróis, grade e lanternas',['Componente','Condição','Observação'],lighting);
  const trims=trimRows();if(trims.length)addTablePages('Acabamentos externos',['Componente','Condição','Observação'],trims);
- const pr=plateRows(compact);if(pr.length)addTablePages('Conferência eletrônica das placas',['Item','Resultado'],pr);
- if(compact){
-  const id=compactIdentification();
-  if(id.recorded){
-   const lead=reportTable(['Categoria','Resumo'],id.summary);
-   addTablePages('Identificação, vidros e cintos de segurança',['Categoria','Item','Condição','Observação'],id.details,lead);
-  }
- }
- const sections=Object.entries(groups).filter(([g])=>g!=='histórico'&&!g.startsWith('estrutura')&&(!compact||!compactCheckGroups.includes(g))).map(([g,items])=>[g,items.filter(i=>(!compact&&g!=='verificações visuais complementares')||checkRecorded(g,i))]).filter(([,items])=>items.length);
+ const sections=Object.entries(groups).filter(([g])=>g!=='histórico'&&!g.startsWith('estrutura')&&!compactCheckGroups.includes(g)).map(([g,items])=>[g,items.filter(i=>(!compact&&g!=='verificações visuais complementares')||checkRecorded(g,i))]).filter(([,items])=>items.length);
  for(const [g,items] of sections)addTablePages(g.charAt(0).toUpperCase()+g.slice(1),['Item','Condição','Observação'],items.map(i=>[i,getCheck(g,i).status||'Não avaliado',getCheck(g,i).note||'—']));
 
  const histories=groups['histórico'].filter(i=>!compact||checkRecorded('histórico',i));
  if(histories.length||hasText(p.historySource)||hasText(p.historyDate)){const lead=(!compact||hasText(p.historySource)||hasText(p.historyDate))?'<p class="note">Fonte: '+esc(reportText(p.historySource||'Não informada'))+' | Data: '+esc(formatDate(p.historyDate))+'</p>':'';addTablePages('Histórico e consultas',['Item','Resultado','Observação'],histories.map(i=>[i,getCheck('histórico',i).status,getCheck('histórico',i).note||'—']),lead)}
 
+
+ const findings=reviewFindings().filter(r=>!compact||(!r.category.startsWith('estrutura')&&!compactCheckGroups.includes(r.category)&&r.category!=='Pneus'));if(findings.length)addTablePages('Apontamentos e limitações registrados',['Categoria','Item','Condição','Observação'],findings.map(r=>[r.category,r.item,r.status,r.note]),'<p class="note">Consolidação dos registros informados pelo avaliador. Não é classificação automática de risco.</p>');
 
  const conclusion=hasText(p.conclusion)&&p.conclusion!=='Pendente'?'<strong class="report-conclusion">'+esc(p.conclusion)+'</strong>':'';
  const notes=hasText(p.notes)?noteChunks(reportText(p.notes)):[];
@@ -761,7 +767,7 @@ function renderReport(scroll=true){
  else if(conclusion)add('Conclusão provisória',conclusion);
  const scope=hasText(p.limitations)?'<p class="note">'+esc(reportText(p.limitations))+'</p>':'';
  add('Limitações e escopo',scope+'<p class="note">Documento de trabalho, sem emissão definitiva, assinatura digital ou autenticação pública. Não equivale a vistoria oficial, não garante a procedência integral do veículo nem comprova a quilometragem real. Resultados dependem dos pontos acessíveis e das fontes registradas no momento da avaliação.</p><p class="note">Responsável informado: '+esc(reportText(f.vistoriador||'Não informado'))+'</p>');
- for(const category of Object.keys(photoGroups))addPhotoPages(category);
+ for(const category of reportPhotoCategoryOrder())addPhotoPages(category);
  const packed=packReportPages(pages,safeFields,code);
  $('report').innerHTML=packed.map((page,i)=>reportPageMarkup(page,i,packed.length,safeFields,code)).join('');show('previewScreen');if(scroll){syncReportSettings();window.scrollTo(0,0)}
 }

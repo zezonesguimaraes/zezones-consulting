@@ -295,6 +295,17 @@ tir("step=0;renderStep();openPhotoCategory('Visão geral')");
 assert.equal(tir('step'),5);assert.equal(tir('photoReturnStep'),0);assert.equal(tir('photoCategoryLabels().length'),10);
 assert.ok(tireEls.stepContent.innerHTML.includes('Fotos do veículo (10)'));
 assert.equal(tir("photoGroups['Visão geral'].filter(l=>isPhoto(current.payload.photos[l])).length"),1);
+// Customer and internal reports share the same reading order, with related evidence in that order.
+tir("const beforeOrder=structuredClone(current);current.payload.checks['identificação veicular|Gravação do chassi']={status:'Conforme',note:''};current.payload.checks['estrutura dianteira|Painel frontal']={status:'Recuperado',note:'Reparo identificado'};current.payload.painting.hood={status:'Repintura',note:'Capô repintado'};current.payload.conclusion='Com apontamentos';current.payload.photos={};for(const [i,g] of reportPhotoCategoryOrder().entries())current.payload.photos[photoGroups[g][0]]='data:image/jpeg;base64,'+'A'.repeat(i+1);reportPreset(true);renderReport()");
+function assertSequence(markup,titles){
+ let previous=-1;
+ for(const title of titles){const index=markup.indexOf('>'+title+'</h3>');assert.ok(index>previous,'Out of order or missing: '+title);previous=index}
+}
+assertSequence(tireEls.report.innerHTML,['Visão geral da avaliação','Dados do veículo e da vistoria','Identificação, vidros e cintos de segurança','Mapa de pintura','Avaliação estrutural','Avaliação dos pneus','Apontamentos e limitações registrados','Conclusão provisória','Limitações e escopo','Registro fotográfico · Fotos do veículo','Registro fotográfico · Identificação','Registro fotográfico · Pintura','Registro fotográfico · Estrutura','Registro fotográfico · Pneus','Registro fotográfico · Faróis, grade, lanternas e rodas','Registro fotográfico · Acabamentos externos','Registro fotográfico · Complementares','Registro fotográfico · Consultas e evidências']);
+tir('reportPreset(false);renderReport()');
+assertSequence(tireEls.report.innerHTML,['Dados do veículo e da vistoria','Identificação veicular','Vidros','Cintos de segurança','Conferência eletrônica das placas','Mapa de pintura','Mapa estrutural','Avaliação dos pneus','Histórico e consultas','Apontamentos e limitações registrados','Conclusão provisória','Registro fotográfico · Fotos do veículo','Registro fotográfico · Identificação','Registro fotográfico · Pintura','Registro fotográfico · Estrutura']);
+tir("current=beforeOrder;reportOptions=customerReportDefaults();reportPreset(true)");
+console.log('PASS: logical report order in both presets and matching photo annex order');
 // Consolidated client identification/safety and tire summaries retain exceptions and measurements.
 tir("const beforeCompact=structuredClone(current);current.payload.checks={};current.payload.tires={};for(const g of compactCheckGroups)for(const i of groups[g])current.payload.checks[g+'|'+i]={status:'Conforme',note:''};for(const [id] of tirePositions)setTire(id,'status','Conforme');reportPreset(true);renderReport()");
 let compactHtml=tireEls.report.innerHTML;
