@@ -21,3 +21,22 @@ assert.doesNotMatch(ui,/localStorage|sessionStorage|\.from\(|fetch\(/);
 // Each dialog control used by the ID helper must exist in its template.
 for(const match of ui.matchAll(/\$\('([a-z-]+)'\)/g))assert.ok(ui.includes('id="zc-'+match[1]+'"'), 'Missing dialog control: '+match[1]);
 console.log('PASS: FIPE history compound trend, three projections, purchase ceilings, costs, margin, invalid input and private entry');
+const fipe=require('../login/inteligencia/fipe.js');
+assert.equal(fipe.monthId('março de 2026'),'2026-03');
+assert.equal(fipe.price('R$ 128.900,00'),128900);
+assert.throws(()=>fipe.price('N/D'));
+assert.throws(()=>fipe.code('000-0'));
+assert.equal(fipe.market([100000,95000,105000,null,null],5).estimate,95000);
+assert.equal(fipe.market([100000,95000],5),null);
+(async()=>{
+const calls=[]; const d=(m,p)=>({brand:'Toyota',model:'Versão teste',modelYear:2022,fuel:'Flex',codeFipe:'123456-7',referenceMonth:m,price:p});
+const fake=async url=>{calls.push(url);let value;
+if(url.endsWith('/references'))value=[{code:'300',month:'dezembro de 2026'},{code:'299',month:'novembro de 2026'},{code:'298',month:'outubro de 2026'},{code:'297',month:'setembro de 2026'}];
+else if(url.endsWith('?reference=299'))value=d('novembro de 2026','R$ 101.000,00');
+else if(url.endsWith('?reference=298'))value=d('outubro de 2026','R$ 102.000,00');
+else if(url.endsWith('?reference=297'))return {ok:false,status:429};
+else value=d('dezembro de 2026','R$ 100.000,00');
+return {ok:true,status:200,json:async()=>value};};
+const client=fipe.api(fake), result=await client.history('123456-7','2022-5');assert.equal(result.rows.length,3);assert.match(result.warning,/Limite/);assert.ok(result.rows.every(r=>r.source==='FIPE API'));assert.ok(calls.every(x=>x.startsWith('https://fipe.parallelum.com.br/api/v2/')));assert.equal(calls.length,5);
+console.log('PASS: third-party reference lookup, verified month and model, partial on rate limit, median and discount');
+})().catch(e=>{console.error(e);process.exitCode=1;});
