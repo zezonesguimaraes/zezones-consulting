@@ -387,6 +387,7 @@ $("form").addEventListener("submit",async e=>{
     <button type="button" id="sideIntegrations"><span class="nav-ico" aria-hidden="true">↗</span><span>Integrações</span></button>
     <button type="button" id="sideCatalog"><span class="nav-ico" aria-hidden="true">▦</span><span>Catálogo</span></button>
     <button type="button" id="sideCautelar"><span class="nav-ico">✓</span><span>Laudo cautelar</span></button>
+    <button type="button" id="sideInteligencia"><span class="nav-ico" aria-hidden="true">↗</span><span>Inteligência comercial</span></button>
   </nav>
   <div class="sidebar-footer"><button id="logoutBtn" class="secondary">Sair</button></div>
 </aside>
@@ -681,6 +682,12 @@ $("form").addEventListener("submit",async e=>{
   <section id="detailSaleStatus" style="display:none;margin-top:16px;padding:14px;border:1px solid #635039;border-radius:12px">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><div id="detailSaleBadge"></div><button id="detailSaleBtn" type="button" class="secondary" style="margin:0">Marcar vendido</button></div>
   </section>
+  <section id="detailInteligencia" style="display:none;margin-top:22px;padding:16px;border:1px solid #635039;border-radius:12px;background:#191714">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
+      <div><h3 style="margin:0 0 6px;color:#e7c590">Inteligência comercial</h3><p style="margin:0;color:#aaa;font-size:13px">Simule o preço de saída, custos, margem e limite de compra deste veículo.</p></div>
+      <button id="detailInteligenciaBtn" type="button" class="secondary" style="margin:0">Avaliar negociação</button>
+    </div>
+  </section>
   <section id="detailPrivateReports" style="display:none;margin-top:22px;padding:16px;border:1px solid #635039;border-radius:12px;background:#191714">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap">
       <div><h3 style="margin:0 0 6px;color:#e7c590">Laudos cautelares</h3><p style="margin:0;color:#aaa;font-size:13px">Pasta interna do veículo. Os laudos não aparecem no anúncio público e só são enviados quando você exportar o PDF.</p></div>
@@ -926,6 +933,7 @@ $("form").addEventListener("submit",async e=>{
  }
  async function openVehicleDetail(vehicleId){
    $('detailPrivateReports').style.display='none';$('detailReportsBtn').onclick=null;
+   $('detailInteligencia').style.display='none';$('detailInteligenciaBtn').onclick=null;
    $('detailSaleStatus').style.display='none';$('detailSaleBtn').onclick=null;
    const {data:v,error:ve}=await window.zClient.from('veiculos').select('*').eq('id',vehicleId).single();
    if(ve){alert('Não foi possível carregar o veículo: '+ve.message);return;}
@@ -943,7 +951,7 @@ $("form").addEventListener("submit",async e=>{
    $('detailSpecs').innerHTML=specs.map(x=>`<div class="detail-spec"><small>${escapeHtml(x[0])}</small><b>${escapeHtml(x[1])}</b></div>`).join('');
    const privateCard=$('detailPrivateReports'),privateButton=$('detailReportsBtn');
    // Only the private dashboard owner gets this entry; the public route is unchanged.
-   try{const {data:{user}}=await window.zClient.auth.getUser();if(user&&String(v.user_id)===String(user.id)&&$('vehicleDetailPanel').dataset.reportVehicle===String(v.id)){privateCard.style.display='block';privateButton.onclick=()=>window.openCautelar(String(v.id));$('detailSaleStatus').style.display='block';$('detailSaleBadge').innerHTML=vehicleStatusBadge(v);const saleBtn=$('detailSaleBtn');saleBtn.style.display=['ativo','vendido'].includes(v.status)?'':'none';saleBtn.textContent=saleActionLabel(v.status);saleBtn.disabled=pendingVehicleSales.has(String(v.id));saleBtn.onclick=()=>setVehicleSaleStatus(String(v.id),v.status==='vendido'?'ativo':'vendido');}}catch(e){}
+   try{const {data:{user}}=await window.zClient.auth.getUser();if(user&&String(v.user_id)===String(user.id)&&$('vehicleDetailPanel').dataset.reportVehicle===String(v.id)){$('detailInteligencia').style.display='block';$('detailInteligenciaBtn').onclick=()=>window.openInteligencia(v);privateCard.style.display='block';privateButton.onclick=()=>window.openCautelar(String(v.id));$('detailSaleStatus').style.display='block';$('detailSaleBadge').innerHTML=vehicleStatusBadge(v);const saleBtn=$('detailSaleBtn');saleBtn.style.display=['ativo','vendido'].includes(v.status)?'':'none';saleBtn.textContent=saleActionLabel(v.status);saleBtn.disabled=pendingVehicleSales.has(String(v.id));saleBtn.onclick=()=>setVehicleSaleStatus(String(v.id),v.status==='vendido'?'ativo':'vendido');}}catch(e){}
    const clean=String(v.whatsapp||'').replace(/\D/g,'');
    if(clean){$('detailWhatsapp').href=`https://wa.me/${clean}`;$('detailWhatsapp').style.display='block';$('detailWhatsapp').textContent='💬 Falar no WhatsApp';}else{$('detailWhatsapp').style.display='none';}
  }
@@ -1694,6 +1702,8 @@ $("form").addEventListener("submit",async e=>{
 })();
 </script>
 <script src="./story-collage.js?v=4"></script>
+<script src="./inteligencia/calculo.js?v=1"></script>
+<script src="./inteligencia/interface.js?v=1"></script>
 </body>
 </html>
 
