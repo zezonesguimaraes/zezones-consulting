@@ -1,0 +1,43 @@
+const {calculate,history,trend}=require('../login/inteligencia/calculo.js');
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-7,`${a} != ${b}`);
+const h=history([{month:'2026-12',value:81000},{month:'2026-10',value:100000}]);close(trend(h),-.1);
+assert.equal(trend([h[0]]),null);assert.throws(()=>history([h[0],h[0]]));assert.throws(()=>history([{month:'2026-13',value:100}]));
+const base={sale:100000,offer:80000,fixed:2000,monthly:500,capital:.01,fees:.05,margin:.10,discount:.02,rate:0};
+const a=calculate(base);assert.deepEqual(a.map(x=>x.days),[30,60,90]);
+close(a[0].max,82500/1.01);close(a[0].stockCost,1300);close(a[0].profit,11700);close(a[0].ask,100000/.98);
+close(a[2].max,81500/1.03);assert.equal(a[2].withinTarget,false);
+for(const s of calculate({...base,offer:null})){assert.equal(s.profit,null);assert.equal(s.stockCost,null);}
+assert.ok(calculate({...base,rate:null}).every(s=>s.unknown));
+close(calculate({...base,rate:-.02})[1].exit,96040);
+assert.equal(calculate({...base,fixed:100000})[0].viable,false);
+assert.throws(()=>calculate({...base,fees:.95}));assert.throws(()=>calculate({...base,rate:-1}));assert.throws(()=>calculate({...base,discount:1}));
+const html=fs.readFileSync(path.join(__dirname,'../login/index.html'),'utf8');
+assert.match(html,/id="sideInteligencia"/);assert.match(html,/id="detailInteligenciaBtn"/);assert.match(html,/String\(v.user_id\)===String\(user.id\)/);
+assert.match(html,/window.openInteligencia\(v\)/);
+const ui=fs.readFileSync(path.join(__dirname,'../login/inteligencia/interface.js'),'utf8');
+assert.match(ui,/auth.getUser\(\)/);assert.match(ui,/String\(vehicle.user_id\)!==String\(user.id\)/);
+assert.doesNotMatch(ui,/localStorage|sessionStorage|\.from\(|fetch\(/);
+// Each dialog control used by the ID helper must exist in its template.
+for(const match of ui.matchAll(/\$\('([a-z-]+)'\)/g))assert.ok(ui.includes('id="zc-'+match[1]+'"'), 'Missing dialog control: '+match[1]);
+console.log('PASS: FIPE history compound trend, three projections, purchase ceilings, costs, margin, invalid input and private entry');
+const fipe=require('../login/inteligencia/fipe.js');
+assert.equal(fipe.monthId('março de 2026'),'2026-03');
+assert.equal(fipe.monthId('dezembro/2026'),'2026-12');
+assert.equal(fipe.price('R$ 128.900,00'),128900);
+assert.throws(()=>fipe.price('N/D'));
+assert.throws(()=>fipe.code('000-0'));
+assert.equal(fipe.market([100000,95000,105000,null,null],5).estimate,95000);
+assert.equal(fipe.market([100000,95000],5),null);
+(async()=>{
+const calls=[]; const d=(m,p)=>({brand:'Toyota',model:'Versão teste',modelYear:2022,fuel:'Flex',codeFipe:'123456-7',referenceMonth:m,price:p});
+const fake=async url=>{calls.push(url);let value;
+if(url.endsWith('/references'))value=[{code:'300',month:'dezembro de 2026'},{code:'299',month:'novembro/2026'},{code:'298',month:'outubro/2026'},{code:'297',month:'setembro/2026'}];
+else if(url.endsWith('?reference=299'))value=d('novembro de 2026','R$ 101.000,00');
+else if(url.endsWith('?reference=298'))value=d('outubro de 2026','R$ 102.000,00');
+else if(url.endsWith('?reference=297'))return {ok:false,status:429};
+else value=d('dezembro de 2026','R$ 100.000,00');
+return {ok:true,status:200,json:async()=>value};};
+const client=fipe.api(fake), result=await client.history('123456-7','2022-5');assert.equal(result.rows.length,3);assert.match(result.warning,/Limite/);assert.ok(result.rows.every(r=>r.source==='FIPE API'));assert.ok(calls.every(x=>x.startsWith('https://fipe.parallelum.com.br/api/v2/')));assert.equal(calls.length,5);
+console.log('PASS: third-party reference lookup, verified month and model, partial on rate limit, median and discount');
+})().catch(e=>{console.error(e);process.exitCode=1;});
