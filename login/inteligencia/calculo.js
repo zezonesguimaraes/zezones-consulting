@@ -3,7 +3,7 @@
   function monthIndex(month){if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))throw Error('Mês inválido.');const [y,m]=month.split('-').map(Number);return y*12+m-1;}
   function history(rows){
     const seen=new Set();
-    return rows.map(r=>{monthIndex(r.month);if(seen.has(r.month)||!Number.isFinite(r.value)||r.value<=0)throw Error('Informe meses únicos e valores FIPE positivos.');seen.add(r.month);return {month:r.month,value:r.value};}).sort((a,b)=>a.month.localeCompare(b.month));
+    return rows.map(r=>{monthIndex(r.month);if(seen.has(r.month)||!Number.isFinite(r.value)||r.value<=0)throw Error('Informe meses únicos e valores FIPE positivos.');seen.add(r.month);return {month:r.month,value:r.value,...(r.source?{source:r.source}:{})};}).sort((a,b)=>a.month.localeCompare(b.month));
   }
   function trend(rows){const h=history(rows);if(h.length<2)return null;const first=h[0],last=h[h.length-1];return Math.expm1(Math.log(last.value/first.value)/(monthIndex(last.month)-monthIndex(first.month)));}
   function calculate(input){
