@@ -18,4 +18,6 @@ assert.match(html,/window.openInteligencia\(v\)/);
 const ui=fs.readFileSync(path.join(__dirname,'../login/inteligencia/interface.js'),'utf8');
 assert.match(ui,/auth.getUser\(\)/);assert.match(ui,/String\(vehicle.user_id\)!==String\(user.id\)/);
 assert.doesNotMatch(ui,/localStorage|sessionStorage|\.from\(|fetch\(/);
+// Each dialog control used by the ID helper must exist in its template.
+for(const match of ui.matchAll(/\$\('([a-z-]+)'\)/g))assert.ok(ui.includes('id="zc-'+match[1]+'"'), 'Missing dialog control: '+match[1]);
 console.log('PASS: FIPE history compound trend, three projections, purchase ceilings, costs, margin, invalid input and private entry');
