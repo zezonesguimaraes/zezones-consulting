@@ -1,15 +1,17 @@
 (function(){
 'use strict';
 const states=new Map(), money=n=>n===null?'—':n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}),pct=n=>n===null?'—':(n*100).toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
-const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css',document.currentScript.src);document.head.append(css);
+const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css?v=2',document.currentScript.src);document.head.append(css);
 const dialog=document.createElement('dialog');dialog.className='zc-inteligencia';dialog.setAttribute('aria-labelledby','zc-int-title');
 dialog.innerHTML=`<div class="zc-int-wrap">
 <header><div><p class="zc-kicker">ZÉZONES CONSULTING</p><h1 id="zc-int-title">Inteligência comercial</h1><p id="zc-vehicle"></p></div><button type="button" id="zc-close" class="zc-secondary">Fechar</button></header>
 <p class="zc-note">Simulação interna · não altera o preço do anúncio nem registra uma venda. Dados e histórico ficam apenas nesta sessão; não são sincronizados.</p>
 <section><h2>Referência FIPE</h2><p>Consulte por código FIPE ou selecione marca, versão e ano-modelo. A fonte externa FIPE API (Parallelum) não é a FIPE oficial; confira a identificação antes de importar.</p>
-<div class="zc-fields">
-<label>Marca<select id="zc-brand"><option value="">Selecione a marca</option></select></label><label>Modelo / versão<select id="zc-model" disabled><option value="">Selecione a versão</option></select></label><label>Ano-modelo e combustível<select id="zc-year" disabled><option value="">Selecione o ano</option></select></label>
-<button type="button" id="zc-brands" class="zc-secondary">Carregar marcas</button><button type="button" id="zc-code-search" class="zc-secondary">Buscar por código FIPE abaixo</button><button type="button" id="zc-lookup" disabled>Consultar FIPE</button>
+<div class="zc-fields zc-fipe-fields">
+<div class="zc-picker"><span class="zc-picker-label">Marca</span><input type="hidden" id="zc-brand"><button type="button" id="zc-brand-open" class="zc-picker-trigger" aria-expanded="false" disabled>Carregando marcas…</button><div id="zc-brand-list" class="zc-picker-list" hidden></div></div>
+<div class="zc-picker"><span class="zc-picker-label">Modelo / versão</span><input type="hidden" id="zc-model"><button type="button" id="zc-model-open" class="zc-picker-trigger" aria-expanded="false" disabled>Escolha a marca primeiro</button><div id="zc-model-list" class="zc-picker-list" hidden></div></div>
+<div class="zc-picker"><span class="zc-picker-label">Ano-modelo e combustível</span><input type="hidden" id="zc-year"><button type="button" id="zc-year-open" class="zc-picker-trigger" aria-expanded="false" disabled>Escolha a versão primeiro</button><div id="zc-year-list" class="zc-picker-list" hidden></div></div>
+<button type="button" id="zc-brands" class="zc-secondary">Atualizar marcas</button><button type="button" id="zc-code-search" class="zc-secondary">Buscar por código FIPE abaixo</button><button type="button" id="zc-lookup" disabled>Consultar FIPE</button>
 </div><p id="zc-fipe-status" role="status" aria-live="polite"></p><button type="button" id="zc-import" hidden>Confirmar veículo e importar histórico</button>
 <p class="zc-note">Ao importar, o histórico atual desta simulação será substituído pelos meses encontrados. Se a fonte não responder, use a entrada manual.</p>
 <div class="zc-fields zc-history-fields"><label>Código FIPE (opcional)<input id="zc-code" type="text" maxlength="20" placeholder="Ex.: 000000-0"></label><label>Mês de referência<input id="zc-month" type="month"></label><label>Valor FIPE (R$)<input id="zc-fipe" type="number" min="0.01" step="0.01" inputmode="decimal"></label><button type="button" id="zc-add">Adicionar / atualizar</button></div>
@@ -55,10 +57,30 @@ function render(){
 $('add').onclick=()=>{try{const month=$('month').value,value=val('fipe');rows=window.InteligenciaCalculo.history([...rows.filter(r=>r.month!==month),{month,value}]);$('fipe').value='';save();render();}catch(e){$('error').textContent=e.message;}};
 for(const id of ids)$(id).addEventListener('input',()=>{save();render();});
 $('use-market').onclick=()=>{const m=window.ZCFipe.market(['ad1','ad2','ad3','ad4','ad5'].map(val),val('market-discount')??0);if(m){$('sale').value=m.estimate.toFixed(2);save();render();}};
-const fillSelect=(id,items,prompt)=>{const el=$(id);el.replaceChildren(new Option(prompt,''),...items.map(i=>new Option(i.name,i.code)));el.disabled=items.length===0;};
+const pickerIds=['brand','model','year'],pickerData=new Map();
+const normalizePicker=v=>String(v).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function closePicker(id){const list=$(id+'-list'),trigger=$(id+'-open');list.hidden=true;trigger.setAttribute('aria-expanded','false');}
+function fillSelect(id,items,prompt){
+ const el=$(id),trigger=$(id+'-open'),list=$(id+'-list');el.value='';pickerData.set(id,items);trigger.textContent=items.length?prompt:({brand:'Aguardando marcas',model:'Escolha a marca primeiro',year:'Escolha a versão ou código FIPE'}[id]);trigger.disabled=!items.length;list.replaceChildren();closePicker(id);
+}
+function showPicker(id){
+ const list=$(id+'-list'),trigger=$(id+'-open'),items=pickerData.get(id)||[];if(!items.length)return;
+ if(!list.hidden){closePicker(id);return;}
+ for(const other of pickerIds)if(other!==id)closePicker(other);
+ const search=document.createElement('input');search.type='search';search.placeholder='Digite para buscar';search.setAttribute('aria-label','Filtrar '+({brand:'marcas',model:'modelos',year:'anos'}[id]));search.autocomplete='off';
+ const options=document.createElement('div');options.className='zc-picker-options';
+ function draw(){
+  const q=normalizePicker(search.value.trim());const matches=items.filter(x=>normalizePicker(x.name).includes(q));options.replaceChildren();
+  for(const item of matches){const b=document.createElement('button');b.type='button';b.className='zc-picker-option';b.textContent=item.name;b.onclick=()=>{$(id).value=item.code;trigger.textContent=item.name;closePicker(id);$(id).dispatchEvent(new Event('change',{bubbles:true}));};options.append(b);}
+  if(!matches.length){const p=document.createElement('p');p.textContent='Nenhuma opção encontrada.';options.append(p);}
+ }
+ search.addEventListener('input',draw);list.replaceChildren(search,options);list.hidden=false;trigger.setAttribute('aria-expanded','true');draw();
+}
+for(const id of pickerIds)$(id+'-open').onclick=()=>showPicker(id);
+
 function resetLookup(){generation++;lookup=null;$('import').hidden=true;$('lookup').disabled=!$('year').value;$('fipe-status').textContent='';}
-async function runLookup(task,onDone){const g=++generation;lookup=null;$('import').hidden=true;$('fipe-status').textContent='Consultando fonte FIPE…';try{const result=await task();if(g!==generation||!dialog.open)return;onDone(result);$('fipe-status').textContent='Selecione a opção correspondente.';}catch(e){if(g===generation&&dialog.open)$('fipe-status').textContent=e.message;}}
-$('brands').onclick=()=>{mode='model';fillSelect('model',[],'Selecione a versão');fillSelect('year',[],'Selecione o ano');resetLookup();runLookup(()=>fipe.brands(),x=>fillSelect('brand',x,'Selecione a marca'));};
+async function runLookup(task,onDone){const g=++generation;lookup=null;$('import').hidden=true;$('fipe-status').textContent='Consultando fonte FIPE…';try{const result=await task();if(g!==generation||!dialog.open)return;onDone(result);$('fipe-status').textContent='Toque para escolher a opção correspondente.';}catch(e){if(g===generation&&dialog.open)$('fipe-status').textContent=e.message;}}
+$('brands').onclick=()=>{mode='model';fillSelect('brand',[],'Selecione a marca');fillSelect('model',[],'Selecione a versão');fillSelect('year',[],'Selecione o ano');resetLookup();$('brand-open').textContent='Carregando marcas…';runLookup(()=>fipe.brands(),x=>fillSelect('brand',x,'Selecione a marca'));};
 $('brand').onchange=()=>{mode='model';fillSelect('model',[],'Selecione a versão');fillSelect('year',[],'Selecione o ano');resetLookup();if($('brand').value)runLookup(()=>fipe.models($('brand').value),x=>fillSelect('model',x,'Selecione a versão'));};
 $('model').onchange=()=>{fillSelect('year',[],'Selecione o ano');resetLookup();if($('model').value)runLookup(()=>fipe.modelYears($('brand').value,$('model').value),x=>fillSelect('year',x,'Selecione o ano e combustível'));};
 $('code-search').onclick=()=>{mode='code';fillSelect('brand',[],'Selecione a marca');fillSelect('model',[],'Selecione a versão');fillSelect('year',[],'Selecione o ano');resetLookup();runLookup(()=>fipe.years($('code').value),x=>fillSelect('year',x,'Selecione o ano e combustível'));};
@@ -74,7 +96,7 @@ function open(scope,vehicle){
  fillSelect('brand',[],'Selecione a marca');fillSelect('model',[],'Selecione a versão');fillSelect('year',[],'Selecione o ano');mode='model';resetLookup();
  $('month').value=new Date().toISOString().slice(0,7);$('fipe').value='';
  $('vehicle').textContent=vehicle?([vehicle.marca,vehicle.modelo,vehicle.versao,vehicle.ano_modelo].filter(Boolean).join(' · ')+(Number(vehicle.preco)>0?' | Anunciado: '+money(Number(vehicle.preco)):'')):'Simulação de uma nova negociação';
- dialog.showModal();render();
+ dialog.showModal();dialog.scrollTop=0;render();$('brands').click();
 }
 window.openInteligencia=async function(vehicle=null){
  try{const result=await window.zClient?.auth.getUser();const user=result?.data?.user;if(!user)throw Error('Entre no sistema para abrir a ferramenta.');if(vehicle&&String(vehicle.user_id)!==String(user.id))throw Error('Veículo não pertence à sua conta.');open(user.id+':'+(vehicle?.id||'nova'),vehicle);}catch(e){alert(e.message);}
