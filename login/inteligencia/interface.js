@@ -4,7 +4,7 @@ const states=new Map(), money=n=>n===null?'—':n.toLocaleString('pt-BR',{style:
 const css=document.createElement('link');css.rel='stylesheet';css.href=new URL('style.css',document.currentScript.src);document.head.append(css);
 const dialog=document.createElement('dialog');dialog.className='zc-inteligencia';dialog.setAttribute('aria-labelledby','zc-int-title');
 dialog.innerHTML=`<div class="zc-int-wrap">
-<header><div><p class="zc-kicker">ZÉZONES CONSULTING</p><h1 id="zc-int-title">Inteligência comercial</h1><p id="zc-int-vehicle"></p></div><button type="button" id="zc-int-close" class="zc-secondary">Fechar</button></header>
+<header><div><p class="zc-kicker">ZÉZONES CONSULTING</p><h1 id="zc-int-title">Inteligência comercial</h1><p id="zc-vehicle"></p></div><button type="button" id="zc-close" class="zc-secondary">Fechar</button></header>
 <p class="zc-note">Simulação interna · não altera o preço do anúncio nem registra uma venda. Dados e histórico ficam apenas nesta sessão; não são sincronizados.</p>
 <section><h2>Referência FIPE</h2><p>Informe os valores da versão e ano-modelo corretos, mês a mês. Os dados são manuais, não consultados automaticamente.</p>
 <div class="zc-fields zc-history-fields"><label>Código FIPE (opcional)<input id="zc-code" type="text" maxlength="20" placeholder="Ex.: 000000-0"></label><label>Mês de referência<input id="zc-month" type="month"></label><label>Valor FIPE (R$)<input id="zc-fipe" type="number" min="0.01" step="0.01" inputmode="decimal"></label><button type="button" id="zc-add">Adicionar / atualizar</button></div>
