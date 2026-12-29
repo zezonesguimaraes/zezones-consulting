@@ -3,7 +3,7 @@
 const BASE='https://fipe.parallelum.com.br/api/v2';
 const months=['janeiro','fevereiro','marco','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const normalize=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-function monthId(name){const m=normalize(name).match(/^([a-z]+)\s+(?:de\s+)?(\d{4})$/);if(!m||!months.includes(m[1]))throw Error('Mês de referência inválido na resposta.');return m[2]+'-'+String(months.indexOf(m[1])+1).padStart(2,'0');}
+function monthId(name){const m=normalize(name).match(/^([a-z]+)(?:\s+(?:de\s+)?|\s*\x2f\s*)(\d{4})$/);if(!m||!months.includes(m[1]))throw Error('Mês de referência inválido na resposta.');return m[2]+'-'+String(months.indexOf(m[1])+1).padStart(2,'0');}
 function price(raw){if(typeof raw!=='string'||!/^R\$\s*[\d.]+,\d{2}$/.test(raw.trim()))throw Error('Preço FIPE inválido na resposta.');const n=Number(raw.replace(/[^\d,]/g,'').replace(',','.'));if(!Number.isFinite(n)||n<=0)throw Error('Preço FIPE inválido na resposta.');return n;}
 function code(raw){const c=String(raw).trim();if(!/^\d{6}-\d$/.test(c))throw Error('Informe o código FIPE no formato 000000-0.');return c;}
 function year(raw){if(!/^(?:\d{4}|32000)-[1-6]$/.test(String(raw)))throw Error('Selecione um ano-modelo e combustível.');return String(raw);}
