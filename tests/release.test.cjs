@@ -1,0 +1,14 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm'),path=require('node:path');
+const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const html=read('login/index.html'),config=read('netlify.toml');
+assert.match(config,/\[context\.production\]\s*command = "npm run build:preview"/);
+assert.match(config,/\[context\.deploy-preview\]\s*command = "npm run build:preview"/);
+assert.match(read('package.json'),/pdf\.worker\.min\.mjs/);
+const start=html.indexOf("  const logout=document.getElementById('logoutBtn');"),end=html.indexOf("  const nav=",start);
+assert.ok(start>0&&end>start);
+let listener,called=0,reloads=0,alerts=0,fail=false;
+const btn={disabled:false,addEventListener(name,cb){assert.equal(name,'click');listener=cb;}};
+const window={zClient:{auth:{async signOut(args){assert.equal(args.scope,'local');called++;return {error:fail?new Error('mock'):null};}}}};
+vm.runInNewContext(html.slice(start,end),{document:{getElementById:()=>btn},window,location:{reload(){reloads++;}},alert(){alerts++;}});
+(async()=>{fail=true;await listener();assert.equal(btn.disabled,false);assert.equal(reloads,0);assert.equal(alerts,1);
+fail=false;await listener();assert.equal(called,2);assert.equal(reloads,1);assert.equal(window.zClient,null);console.log('PASS: production and preview PDF build; authenticated logout and failure handling');})().catch(e=>{console.error(e);process.exitCode=1});

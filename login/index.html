@@ -106,34 +106,7 @@ button{width:100%;margin-top:24px;padding:15px;border:0;border-radius:10px;backg
 </details>
 </div></section>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
-const logoutBtn = document.getElementById('logoutBtn');
-if (logoutBtn) {
-  logoutBtn.addEventListener('click', async () => {
-    try { if (client) await client.auth.signOut(); } catch(e) {}
-    document.getElementById('dashboardPage').style.display = 'none';
-    const lp = document.getElementById('loginPage');
-    if (lp) lp.style.display = '';
-  });
-}
-
-
-const photoInputEl = document.getElementById('photoInput');
-const selectedPhotosOrderEl = document.getElementById('selectedPhotosOrder');
-if (photoInputEl && selectedPhotosOrderEl) {
-  photoInputEl.addEventListener('change', () => {
-    const files = Array.from(photoInputEl.files || []);
-    if (!files.length) {
-      selectedPhotosOrderEl.textContent = '';
-      return;
-    }
-    selectedPhotosOrderEl.innerHTML =
-      '<b style="color:#c99a52">Ordem do envio:</b> ' +
-      files.map((f, i) => `${i + 1}. ${f.name}`).join(' &nbsp;•&nbsp; ');
-  });
-}
-
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=id=>document.getElementById(id);
 // Configuração pública do projeto de produção, compartilhada com o catálogo.
@@ -1656,6 +1629,22 @@ $("form").addEventListener("submit",async e=>{
 </script>
 <script>
 (function(){
+  const logout=document.getElementById('logoutBtn');
+  logout?.addEventListener('click',async()=>{
+    if(logout.disabled)return;
+    logout.disabled=true;
+    try{
+      if(window.zClient){
+        const {error}=await window.zClient.auth.signOut({scope:'local'});
+        if(error)throw error;
+      }
+      window.zClient=null;
+      location.reload();
+    }catch(err){
+      alert('Não foi possível encerrar a sessão. Tente novamente.');
+      logout.disabled=false;
+    }
+  });
   const nav=[...document.querySelectorAll('.sidebar-nav button')];
   const activate=id=>nav.forEach(x=>x.classList.toggle('active',x.id===id));
   const bind=(sideId,targetId)=>{
