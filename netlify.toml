@@ -1,0 +1,6 @@
+# Build the same local PDF reader in preview and production.
+[context.deploy-preview]
+  command = "npm run build:preview"
+
+[context.production]
+  command = "npm run build:preview"
